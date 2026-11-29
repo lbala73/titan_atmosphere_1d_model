@@ -1,0 +1,107 @@
+# Titan 1D Grey Radiative-Convective Equilibrium Model
+
+A 1D semi-analytical, two-channel shortwave and grey thermal-infrared radiative-convective equilibrium (RCE) model of Titan's atmosphere, reproducing the analytic benchmark fit of **Robinson & Catling (2012)** alongside single-variable sensitivity experiments, exact two-stream heating-rate diagnostics, and a clearly labeled schematic thermal emission spectrum.
+
+All vertical profiles, fluxes, heating rates, and spectral outputs are packaged as labeled `xarray.Dataset` objects.
+
+![Titan 1D RCE Diagnostics](titan_rt_diagnostics.png)
+
+---
+
+## Scientific Overview
+
+### 1. Radiative-Convective Equilibrium Solver (Panel A)
+The vertical temperature-pressure structure $T(p)$ is computed using the semi-analytical two-channel shortwave + grey thermal-IR formalism of Robinson & Catling (2012):
+
+- **Grey thermal IR optical depth**: parameterized as a power law in pressure,
+  $$\tau(p) = \tau_0 \left(\frac{p}{p_0}\right)^n, \qquad n = \frac{4}{3}$$
+  with two-stream diffusivity factor $D = 1.66$.
+- **Two-channel shortwave attenuation**: absorbed global-mean solar flux $F_{\text{abs}} = \frac{1}{4} S_{\text{Titan}}(1 - A)$ is split between an upper-atmosphere haze channel ($F_1 = f_1 F_{\text{abs}}$, opacity ratio $k_1$) and a deeper tropospheric channel ($F_2 = (1 - f_1) F_{\text{abs}}$, opacity ratio $k_2$):
+  $$F_{\text{SW}}(\tau) = F_1 e^{-k_1 \tau} + F_2 e^{-k_2 \tau}$$
+- **Radiative-convective matching**: the radiative-convective boundary ($\tau_{\text{rc}}, p_{\text{rc}}$) is solved numerically (`scipy.optimize.brentq`) by matching the analytic upwelling thermal flux in the radiative zone to the analytic convective-adiabat flux (Robinson & Catling 2012, Eq. 13) with moist convective scaling $\beta = \alpha (R_{\text{spec}} / c_p)$, $\alpha = 0.77$.
+- **Altitude integration**: hydrostatic equilibrium is integrated upward from $z = 0$ at $p_0$ accounting for Titan's spherical gravity decline $g(z) = g_0 [R_{\text{Titan}} / (R_{\text{Titan}} + z)]^2$.
+
+### 2. Two-Stream Fluxes & Heating Rates (Panel B)
+An exact linear-in-$\tau$ two-stream thermal IR solver computes $F_{\text{LW}}^+(\tau)$ and $F_{\text{LW}}^-(\tau)$ on any temperature profile, yielding shortwave heating ($Q_{\text{SW}}$), longwave cooling ($Q_{\text{LW}}$), and net radiative heating rates ($Q_{\text{net}}$) in $\text{K / Earth day}$ for both the RCE profile and the observed Huygens HASI profile (Fulchignoni et al. 2005).
+
+### 3. Schematic Hand-Tuned Thermal Spectrum (Panel C)
+Panel C computes a brightness temperature spectrum $T_B(\tilde{\nu})$ across $50\text{–}1500\text{ cm}^{-1}$ ($\theta_e = 20^\circ$) using hand-tuned Gaussian opacity envelopes and schematic vertical weighting curves to show approximate positions of major Titan spectral features ($\text{N}_2\text{–}\text{N}_2$ and $\text{H}_2\text{–}\text{N}_2$ CIA, the $19\ \mu\text{m}$ window, $\text{HCN}/\text{C}_2\text{H}_2$, $\text{C}_2\text{H}_6$, and $\text{CH}_4\ \nu_4$). **This panel is illustrative only and is not a physical radiative transfer prediction** (see [Model Limitations](#model-limitations--caveats) below).
+
+---
+
+## Benchmark Reproduction & Sensitivity Results
+
+Default parameters reproduce the **Robinson & Catling (2012)** Titan benchmark (`p0_bar = 1.50`, `tau0 = 5.30`, `k1_haze = 120.0`, `k2_trop = 0.20`, `f1_haze = 1.5 / 2.6`, `bond_albedo = 0.30435` giving $F_{\text{abs}} = 2.60\text{ W m}^{-2}$, `eps_surf = 1.0`):
+
+| Quantity | This Model | Reference | Notes |
+| :--- | :---: | :---: | :--- |
+| Absorbed solar flux $F_{\text{abs}}$ | $2.60\text{ W m}^{-2}$ | $2.6\text{ W m}^{-2}$ (R&C 2012) | $T_{\text{eff}} = 82.29\text{ K}$ |
+| Surface temperature $T_{\text{surf}}$ | $94.00\text{ K}$ | $94\text{ K}$ (R&C 2012); $93.65\text{ K}$ (HASI) | $94\text{ K}$ is a **fitted input** in R&C 2012, not an independent prediction |
+| Radiative-convective boundary | $1.40\text{ bar}$, $\tau_{\text{rc}} = 4.83$ | $1.4\text{ bar}$, $\tau_{\text{rc}} = 4.8$ (R&C 2012) | Convectively stable everywhere above $p_{\text{rc}}$ |
+| Tropopause ($T, p, z$) | $71.11\text{ K}$, $60.7\text{ mbar}$, $56.8\text{ km}$ | $70.43\text{ K}$, $115\text{ mbar}$, $44\text{ km}$ (HASI) | Temperature is close; altitude/pressure is offset |
+| Sunlight reaching surface | $10.2\%$ ($0.38\text{ W m}^{-2}$) | $\sim 10\%$ (observed) | Consistent with Huygens DISR |
+
+### Single-Variable Sensitivity Experiments
+Each sensitivity test varies one parameter at a time from the R&C benchmark:
+
+1. **Haze shortwave channel redistributed to lower channel (`f1_haze = 0.0`, fixed albedo and $\tau_0$)**:
+   - Moves the $1.5\text{ W m}^{-2}$ upper-atmosphere haze channel into the lower-atmosphere channel while keeping total absorbed solar flux ($2.60\text{ W m}^{-2}$) and grey thermal opacity unchanged.
+   - Surface sunlight increases from $10.2\%$ to $24.1\%$, and surface temperature increases to **$111.05\text{ K}$ ($\Delta T = +17.0\text{ K}$)**.
+2. **Cassini-era Bond albedo (`bond_albedo = 0.265`, Creecy et al. 2021, unrefitted opacities)**:
+   - Holding R&C's optical depths fixed raises surface temperature to **$95.31\text{ K}$ ($\Delta T = +1.3\text{ K}$)**. A self-consistent Cassini-albedo model would require refitting the opacity parameters.
+
+---
+
+## Model Limitations & Caveats
+
+This is a simplified 1D grey model designed for physical insight and reproduction of an analytic benchmark. Important limitations include:
+
+1. **Fitted benchmark, not an ab initio prediction**: Robinson & Catling (2012) prescribed $T_{\text{surf}} = 94\text{ K}$ and selected optical depth parameters to fit observations. Recovering $94.00\text{ K}$ confirms numerical reproduction of their fit rather than independent validation against Huygens.
+2. **Grey thermal IR and two-channel shortwave approximation**: The RCE solver does not resolve wavelength-dependent gas absorption, collision-induced absorption (CIA), or haze microphysics; all thermal opacity is represented by a single grey power law $\tau(p) = \tau_0 (p/p_0)^{4/3}$.
+3. **Tropopause position and missing stratopause**: Although the model tropopause temperature ($71.1\text{ K}$) is near the observed value ($70.4\text{ K}$), it forms too high ($60.7\text{ mbar}, 56.8\text{ km}$ vs. observed $115\text{ mbar}, 44\text{ km}$). At the top of the grid, the two-channel grey solution approaches an isothermal limit ($176.9\text{ K}$) and **does not produce a stratopause** (observed $\sim 186\text{ K}$ near $250\text{ km}$).
+4. **Interpretation of heating rates (Panel B)**: Near-zero $Q_{\text{net}}$ above the radiative-convective boundary is built into the equilibrium solution and serves only as an internal numerical consistency check. The Huygens $Q_{\text{net}}$ curve evaluates the observed temperature profile through the model's grey opacities and should not be interpreted as a measurement of Titan's actual radiative imbalance.
+5. **Plane-parallel geometry**: Two-stream fluxes assume flat, plane-parallel atmospheric layers. Because Titan's atmosphere is vertically extended relative to its radius ($R_{\text{Titan}} = 2574.7\text{ km}$), the choice of reference radius matters when comparing modeled fluxes with observed global energy budgets.
+6. **Interpretation of the no-haze sensitivity test**: Setting `f1_haze = 0.0` at fixed albedo redistributes $1.5\text{ W m}^{-2}$ of sunlight into the lower channel rather than removing absorption altogether or modifying thermal IR opacity. The resulting $+17.0\text{ K}$ warming is conditional on that assumption and is not directly equivalent to McKay et al.'s (1991) $9\text{ K}$ anti-greenhouse metric.
+7. **Panel C is schematic and does not conserve energy**:
+   - Its opacities are hand-tuned Gaussian envelopes and schematic vertical weighting curves rather than physical cross-sections or gas abundance profiles.
+   - Its outgoing bolometric flux exceeds the grey model's absorbed solar flux by ~50% ($\sim 3.71\text{ W m}^{-2}$ over $50\text{–}1500\text{ cm}^{-1}$ via the diffusivity approximation, vs. $F_{\text{abs}} = 2.60\text{ W m}^{-2}$).
+   - Labeled features mark where schematic bands were placed and cannot independently identify or confirm spectral features.
+   - For publication or quantitative spectral modeling, Panel C should be omitted or replaced with a correlated-$k$ / line-by-line radiative transfer code using real opacity tables, gas VMR profiles, bolometric flux checks, and comparison against Cassini CIRS / JWST MIRI observations.
+8. **Optional `petitRADTRANS` function**: `compute_highres_spectrum_petitradtrans()` is included only as an **unverified template**; `calculate_flux()` returns disk-integrated flux rather than brightness temperature at $\theta_e = 20^\circ$, and continuum pair names should be verified against your installed `petitRADTRANS` version.
+
+---
+
+## Installation & Usage
+
+### Prerequisites
+Python 3.10+ with `tkinter` (bundled with standard Windows/macOS Python installers) and the packages listed in `requirements.txt`:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Run the Model
+```bash
+python titan_RT.py
+```
+On Windows with the Python launcher:
+```powershell
+py titan_RT.py
+```
+
+The script prints quantitative diagnostics to the terminal, saves `titan_rt_diagnostics.png` in the script's directory, and opens an interactive figure window (with a horizontal scrollbar at the bottom on Tk backends).
+
+---
+
+## References
+
+- **Robinson, T. D., & Catling, D. C. (2012).** An Analytic Radiative-Convective Model for Planetary Atmospheres. *The Astrophysical Journal*, 757(1), 104. https://doi.org/10.1088/0004-637X/757/1/104
+- **Fulchignoni, M., et al. (2005).** In situ measurements of the physical characteristics of Titan's environment. *Nature*, 438, 785–791. https://doi.org/10.1038/nature04314
+- **McKay, C. P., Pollack, J. B., & Courtin, R. (1991).** The Greenhouse and Antigreenhouse Effects on Titan. *Science*, 253(5024), 1118–1121. https://doi.org/10.1126/science.11538492
+- **Creecy, E. C., Li, L., Jiang, X., Nixon, C. A., West, R. A., & Kenyon, M. E. (2021).** Seasonal Variations of Titan's Brightness. *Geophysical Research Letters*, 48(23), e2021GL095356. https://doi.org/10.1029/2021GL095356
+
+---
+
+## License
+
+This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
