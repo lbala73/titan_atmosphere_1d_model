@@ -187,7 +187,7 @@ with st.sidebar:
 
     st.button(
         "Reset to R&C (2012) Benchmark",
-        use_container_width=True,
+        width="stretch",
         on_click=_reset_to_benchmark,
     )
 
@@ -722,7 +722,7 @@ tab_tp, tab_q, tab_spec, tab_flux, tab_data = st.tabs(
 )
 
 with tab_tp:
-    st.plotly_chart(fig_tp, use_container_width=True)
+    st.plotly_chart(fig_tp, width="stretch")
     st.caption(
         "Note: Robinson & Catling (2012) prescribed T_surf = 94 K when fitting Titan's opacities. "
         "At the top of the grid, the two-channel grey model approaches an isothermal limit and does "
@@ -730,7 +730,7 @@ with tab_tp:
     )
 
 with tab_q:
-    st.plotly_chart(fig_q, use_container_width=True)
+    st.plotly_chart(fig_q, width="stretch")
     st.caption(
         "Near-zero Q_net above the RCB is built into the equilibrium solution and serves as an "
         "internal consistency check. The Huygens Q_net curve evaluates observed HASI temperatures "
@@ -745,10 +745,10 @@ with tab_spec:
         f"radiative transfer prediction (diffusivity-approx. outgoing flux: **{f_bol:.2f} W/m²** over "
         f"50–1500 cm⁻¹ vs. grey absorbed solar flux **{params.F_abs_solar:.2f} W/m²**)."
     )
-    st.plotly_chart(fig_spec, use_container_width=True)
+    st.plotly_chart(fig_spec, width="stretch")
 
 with tab_flux:
-    st.plotly_chart(fig_flux, use_container_width=True)
+    st.plotly_chart(fig_flux, width="stretch")
     st.caption(
         "Below the radiative-convective boundary (RCB), convection carries the energy deficit "
         "F_conv = max(0, F_SW + F_internal − F_LW,net)."
@@ -757,7 +757,7 @@ with tab_flux:
 with tab_data:
     st.subheader("Current RCE Atmospheric Profile")
     df_export = ds_rce.to_dataframe().reset_index()
-    st.dataframe(df_export, use_container_width=True, height=380)
+    st.dataframe(df_export, width="stretch", height=380)
 
     csv_buf = io.StringIO()
     df_export.to_csv(csv_buf, index=False)

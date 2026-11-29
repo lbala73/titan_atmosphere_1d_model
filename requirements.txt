@@ -2,5 +2,5 @@ numpy>=1.26
 scipy>=1.11
 xarray>=2023.1
 matplotlib>=3.8
-streamlit>=1.32
+streamlit>=1.50
 plotly>=5.18
