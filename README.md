@@ -4,6 +4,8 @@ A 1D semi-analytical, two-channel shortwave and grey thermal-infrared radiative-
 
 All vertical profiles, fluxes, heating rates, and spectral outputs are packaged as labeled `xarray.Dataset` objects.
 
+> **Interactive Explorer (`app.py`):** Want to explore Titan's thermal structure, heating rates, energy fluxes, and schematic spectrum interactively? Launch the included **Streamlit + Plotly web app** (`streamlit run app.py` or `py -m streamlit run app.py` on Windows) to adjust model parameters within literature bounds, switch between presets, inspect live diagnostics, and export profiles as CSV. See [Interactive Web App](#interactive-web-app) below.
+
 ![Titan 1D RCE Diagnostics](titan_rt_diagnostics.png)
 
 ---
@@ -90,6 +92,22 @@ py titan_RT.py
 ```
 
 The script prints quantitative diagnostics to the terminal, saves `titan_rt_diagnostics.png` in the script's directory, and opens an interactive figure window (with a horizontal scrollbar at the bottom on Tk backends).
+
+### Interactive Web App
+To explore the model interactively in your browser with sliders, literature presets, hoverable Plotly charts, and CSV export:
+
+```bash
+streamlit run app.py
+```
+On Windows (especially if Python's `Scripts` folder is not on `PATH`):
+```powershell
+py -m streamlit run app.py
+```
+
+The app lets you:
+- Switch between literature presets (*R&C 2012 Benchmark*, *Cassini Bond Albedo*, *No Haze SW*, *Dry N₂ Adiabat*, and *Huygens Surface Pressure*).
+- Adjust key radiative and convective parameters (`bond_albedo`, `f1_haze`, `k1_haze`, `k2_trop`, `tau0`, `n_tau`, `alpha_moist`, `p0_bar`, `F_internal`, and viewing angle $\theta_e$) within physically reasonable literature bounds.
+- Compare your custom profile directly against the Robinson & Catling (2012) benchmark and Huygens HASI observations, inspect radiative/convective energy fluxes, and download the resulting vertical profile as a CSV.
 
 ---
 
