@@ -123,6 +123,63 @@ def get_huygens_hasi_profile() -> xr.Dataset:
     )
 
 
+def compute_hasi_residuals(ds_rce: xr.Dataset, ds_hasi: xr.Dataset) -> dict[str, float | int | np.ndarray]:
+    """
+    Compare modeled RCE temperature profile against the embedded Huygens HASI
+    anchor points over their overlapping pressure range (interpolated in ln p).
+
+    Note: The default R&C (2012) parameters were fitted to Titan observations,
+    so these residuals quantify agreement with the benchmark profile rather than
+    an independent ab initio validation.
+    """
+    p_model = ds_rce["pressure"].values
+    T_model = ds_rce["T"].values
+    p_hasi = ds_hasi["pressure"].values
+    T_hasi = ds_hasi["T_hasi"].values
+    z_hasi = ds_hasi["z_hasi"].values
+
+    mask = (p_hasi >= p_model[0]) & (p_hasi <= p_model[-1])
+    p_eval = p_hasi[mask]
+    T_h_eval = T_hasi[mask]
+    z_h_eval = z_hasi[mask]
+
+    T_m_eval = np.interp(np.log(p_eval), np.log(p_model), T_model)
+    delta_T = T_m_eval - T_h_eval
+
+    idx_max = int(np.argmax(np.abs(delta_T)))
+    trop_mask = p_eval >= 0.1
+    strat_mask = p_eval < 0.1
+
+    def _region_stats(m: np.ndarray) -> tuple[float, float]:
+        if not np.any(m):
+            return float("nan"), float("nan")
+        d = delta_T[m]
+        return float(np.sqrt(np.mean(d ** 2))), float(np.mean(d))
+
+    rmse_trop, bias_trop = _region_stats(trop_mask)
+    rmse_strat, bias_strat = _region_stats(strat_mask)
+
+    return {
+        "n_points": int(len(p_eval)),
+        "p_bar": p_eval,
+        "z_hasi_km": z_h_eval,
+        "T_hasi_K": T_h_eval,
+        "T_model_K": T_m_eval,
+        "delta_T_K": delta_T,
+        "rmse_total_K": float(np.sqrt(np.mean(delta_T ** 2))),
+        "mae_total_K": float(np.mean(np.abs(delta_T))),
+        "bias_total_K": float(np.mean(delta_T)),
+        "max_abs_err_K": float(np.abs(delta_T[idx_max])),
+        "signed_max_err_K": float(delta_T[idx_max]),
+        "p_max_err_bar": float(p_eval[idx_max]),
+        "z_max_err_km": float(z_h_eval[idx_max]),
+        "rmse_trop_K": rmse_trop,
+        "bias_trop_K": bias_trop,
+        "rmse_strat_K": rmse_strat,
+        "bias_strat_K": bias_strat,
+    }
+
+
 # ---------------------------------------------------------------------------
 # 3. Semi-Analytical Radiative-Convective Solver (Robinson & Catling, 2012)
 # ---------------------------------------------------------------------------
@@ -528,6 +585,7 @@ def main() -> None:
     # Print quantitative model diagnostics
     idx_trop = int(np.argmin(ds_rce["T"].values))
     T_surf_rce = ds_rce.attrs["T_surface_K"]
+    hasi_res = compute_hasi_residuals(ds_rce, ds_hasi)
     print("=== Titan 1D Semi-Analytical Gray RCE Diagnostics (R&C 2012 Benchmark) ===")
     print(f"Absorbed solar flux F_abs         : {params_nominal.F_abs_solar:.2f} W m^-2  (T_eff = {ds_rce.attrs['T_eff_K']:.2f} K)")
     print(f"Benchmark RCE surface temperature : {T_surf_rce:.2f} K  (R&C fitted input: 94 K; HASI: 93.65 K)")
@@ -540,6 +598,11 @@ def main() -> None:
           f"(2-channel gray model has no stratopause)")
     print(f"Solar flux reaching surface       : {ds_rce['F_sw'].values[-1]:.2f} W m^-2 "
           f"({100.0 * ds_rce['F_sw'].values[-1] / (0.25 * params_nominal.S_titan):.1f}% of incident; obs ~10%)")
+    print(f"HASI anchor comparison (n={hasi_res['n_points']})   : "
+          f"RMSE = {hasi_res['rmse_total_K']:.2f} K, MAE = {hasi_res['mae_total_K']:.2f} K, "
+          f"max |dT| = {hasi_res['max_abs_err_K']:.2f} K ({hasi_res['signed_max_err_K']:+.2f} K at {hasi_res['z_max_err_km']:.0f} km)")
+    print(f"  Troposphere (p >= 0.1 bar)      : RMSE = {hasi_res['rmse_trop_K']:.2f} K, bias = {hasi_res['bias_trop_K']:+.2f} K")
+    print(f"  Stratosphere (p < 0.1 bar)      : RMSE = {hasi_res['rmse_strat_K']:.2f} K, bias = {hasi_res['bias_strat_K']:+.2f} K")
     print(f"Sensitivity - Haze SW->lower (fix A): T_surf = {ds_nohaze_sw.attrs['T_surface_K']:.2f} K "
           f"(Delta T = +{ds_nohaze_sw.attrs['T_surface_K'] - T_surf_rce:.1f} K; "
           f"surf SW = {100.0 * ds_nohaze_sw['F_sw'].values[-1] / (0.25 * params_no_haze_sw.S_titan):.1f}%)")

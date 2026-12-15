@@ -19,6 +19,7 @@ from scipy.interpolate import PchipInterpolator
 from titan_RT import (
     SEC_DAY,
     TitanParams,
+    compute_hasi_residuals,
     compute_illustrative_toa_spectrum,
     get_huygens_hasi_profile,
     run_rce_model,
@@ -164,14 +165,15 @@ def get_benchmark_and_hasi():
     ds_spec_bench = compute_illustrative_toa_spectrum(
         ds_bench, params_bench, emission_angle_deg=20.0
     )
-    return params_bench, ds_bench, ds_hasi, ds_spec_bench
+    hasi_res_bench = compute_hasi_residuals(ds_bench, ds_hasi)
+    return params_bench, ds_bench, ds_hasi, ds_spec_bench, hasi_res_bench
 
 
 # ---------------------------------------------------------------------------
 # Initialize State & Sidebar Controls
 # ---------------------------------------------------------------------------
 _init_session_state()
-params_bench, ds_bench, ds_hasi, ds_spec_bench = get_benchmark_and_hasi()
+params_bench, ds_bench, ds_hasi, ds_spec_bench, hasi_res_bench = get_benchmark_and_hasi()
 
 with st.sidebar:
     st.header("Model Parameters")
@@ -319,6 +321,8 @@ except Exception as exc:
     st.error(f"Model solver failed for this parameter combination: {exc}")
     st.stop()
 
+hasi_res = compute_hasi_residuals(ds_rce, ds_hasi)
+
 # Interpolate Huygens HASI onto current model grid for Panel B & Panel C
 p_grid = ds_rce["pressure"].values
 p_pa = p_grid * 1e5
@@ -369,7 +373,7 @@ z_trop = float(ds_rce["z"].values[idx_trop])
 F_sw_surf = float(ds_rce["F_sw"].values[-1])
 sw_surf_pct = 100.0 * F_sw_surf / (0.25 * params.S_titan)
 
-c1, c2, c3, c4, c5 = st.columns(5)
+c1, c2, c3, c4, c5, c6 = st.columns(6)
 c1.metric(
     "Surface Temp (T_surf)",
     f"{T_surf:.2f} K",
@@ -398,6 +402,12 @@ c5.metric(
     f"{sw_surf_pct:.1f}%",
     delta=f"{F_sw_surf:.2f} W/m² (obs ~10%)",
     delta_color="off",
+)
+c6.metric(
+    "HASI Anchor RMSE",
+    f"{hasi_res['rmse_total_K']:.2f} K",
+    delta=f"{hasi_res['rmse_total_K'] - hasi_res_bench['rmse_total_K']:+.2f} K vs. R&C",
+    delta_color="inverse",
 )
 
 
@@ -728,6 +738,86 @@ with tab_tp:
         "At the top of the grid, the two-channel grey model approaches an isothermal limit and does "
         "not produce a stratopause (observed ~186 K near 250 km)."
     )
+
+    with st.expander(
+        f"Huygens HASI Residual Breakdown (n = {hasi_res['n_points']} anchor points · "
+        f"RMSE = {hasi_res['rmse_total_K']:.2f} K)"
+    ):
+        rc1, rc2, rc3 = st.columns(3)
+        rc1.metric(
+            "Troposphere (p ≥ 0.1 bar)",
+            f"RMSE {hasi_res['rmse_trop_K']:.2f} K",
+            delta=f"Bias {hasi_res['bias_trop_K']:+.2f} K",
+            delta_color="off",
+        )
+        rc2.metric(
+            "Stratosphere (p < 0.1 bar)",
+            f"RMSE {hasi_res['rmse_strat_K']:.2f} K",
+            delta=f"Bias {hasi_res['bias_strat_K']:+.2f} K",
+            delta_color="off",
+        )
+        rc3.metric(
+            "Max |Model − HASI|",
+            f"{hasi_res['max_abs_err_K']:.2f} K",
+            delta=f"{hasi_res['signed_max_err_K']:+.2f} K at {hasi_res['z_max_err_km']:.0f} km",
+            delta_color="off",
+        )
+
+        fig_res = go.Figure()
+        fig_res.add_trace(
+            go.Scatter(
+                x=hasi_res["delta_T_K"],
+                y=hasi_res["p_bar"],
+                mode="lines+markers",
+                name="Current Model − HASI",
+                line=dict(color="#C84B31", width=2.4),
+                marker=dict(size=7),
+                customdata=np.column_stack(
+                    [hasi_res["z_hasi_km"], hasi_res["T_model_K"], hasi_res["T_hasi_K"]]
+                ),
+                hovertemplate=(
+                    "<b>Current Model − HASI</b><br>"
+                    "ΔT = %{x:+.2f} K<br>"
+                    "p = %{y:.4g} bar (z = %{customdata[0]:.1f} km)<br>"
+                    "T_model = %{customdata[1]:.2f} K · T_HASI = %{customdata[2]:.2f} K<extra></extra>"
+                ),
+            )
+        )
+        if show_bench:
+            fig_res.add_trace(
+                go.Scatter(
+                    x=hasi_res_bench["delta_T_K"],
+                    y=hasi_res_bench["p_bar"],
+                    mode="lines+markers",
+                    name="R&C (2012) − HASI",
+                    line=dict(color="#2D6A4F", width=1.6, dash="dash"),
+                    marker=dict(size=5),
+                    customdata=hasi_res_bench["z_hasi_km"],
+                    hovertemplate=(
+                        "<b>R&C (2012) − HASI</b><br>"
+                        "ΔT = %{x:+.2f} K<br>"
+                        "p = %{y:.4g} bar (z = %{customdata:.1f} km)<extra></extra>"
+                    ),
+                )
+            )
+        fig_res.add_vline(x=0.0, line_color="black", line_width=1.0, opacity=0.55)
+        fig_res.update_layout(
+            xaxis_title="Temperature Residual ΔT = T_model − T_HASI [K]",
+            yaxis_title="Pressure [bar]",
+            yaxis_type="log",
+            yaxis_range=y_log_range,
+            height=360,
+            template="plotly_white",
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1.0),
+            margin=dict(l=60, r=30, t=35, b=45),
+        )
+        st.plotly_chart(fig_res, width="stretch")
+        st.caption(
+            "Residuals are evaluated against 19 representative digitized HASI anchor points "
+            "(Fulchignoni et al., 2005) over the overlapping model pressure range. Because R&C (2012) "
+            "fitted its gray opacities to Titan observations, this measures benchmark agreement "
+            "rather than independent ab initio validation."
+        )
 
 with tab_q:
     st.plotly_chart(fig_q, width="stretch")
