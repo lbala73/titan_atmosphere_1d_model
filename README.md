@@ -31,6 +31,43 @@ Panel C computes a brightness temperature spectrum $T_B(\tilde{\nu})$ across $50
 
 ---
 
+## Explanatory Science Figures (`figures/`)
+
+To illustrate the underlying radiative-transfer physics for visitors, [generate_figures.py](generate_figures.py) generates four publication-style diagnostic figures in `figures/`:
+
+### 1. Greenhouse vs. Anti-Greenhouse Climate Map
+![Greenhouse vs Anti-Greenhouse Regime](figures/01_greenhouse_antigreenhouse_regime.png)
+
+**What this means for Titan:** If Titan were a bare rock with the same reflectivity, its surface would sit at $82.3\text{ K}$ ($T_{\text{eff}}$). Titan's dense lower atmosphere traps outgoing infrared heat like a blanket (**greenhouse warming**), while its high-altitude orange smog blocks incoming sunlight before it reaches the ground (**anti-greenhouse cooling**). Present-day Titan ($94\text{ K}$, yellow star) sits in the tug-of-war between these two effects—if the upper haze stopped absorbing sunlight while the rest of the atmosphere stayed the same, the surface would jump by $+17\text{ K}$ to $111\text{ K}$.
+
+---
+
+### 2. Solar Deposition & Vertical Energy Budget
+![Solar Deposition and Energy Budget](figures/02_solar_deposition_and_energy_budget.png)
+
+**What this means for Titan:** Most of the sunlight Titan absorbs never makes it to the ground: about $58\%$ is soaked up by the stratospheric haze above $\sim 60\text{ km}$ (left panel), leaving only $\sim 10\%$ of incident sunlight to reach the surface—about as dim as twilight on Earth, matching what the Huygens lander measured. Because so little sunlight warms the ground directly, vigorous rising-air **convection** only happens in a thin layer right next to the surface (below $\sim 1.4\text{ km}$, right panel); almost the entire atmosphere above that is governed by radiation alone.
+
+---
+
+### 3. Stratospheric Inversion Sweep & Huygens HASI Residuals
+![Thermal Structure and HASI Residuals](figures/03_thermal_structure_and_hasi_residuals.png)
+
+**What this means for Titan:** Normally, an atmosphere gets colder as you go higher—which is true in Titan's lower atmosphere up to the cold tropopause ($\sim 70\text{ K}$ at $44\text{ km}$). Above that, Titan's temperature **reverses and heats up to $\sim 186\text{ K}$** because the haze absorbs sunlight directly in the stratosphere. Sweeping the haze absorption fraction $f_1$ from $0$ (purple) to $0.75$ (yellow) shows this inversion appearing out of thin air. The right panel compares the benchmark model directly against the Huygens probe's descent measurements (`RMSE = 4.70 K`), highlighting where the simple 2-channel model works well and where it misses the real stratopause peak at $250\text{ km}$.
+
+---
+
+### 4. Optical Depth Hierarchy & Radiative Weighting Functions
+![Optical Depth and Weighting Functions](figures/04_optical_depth_and_weighting_functions.png)
+
+**What this means for Titan:** Optical depth ($\tau$) measures how opaque the air is to light—once $\tau \approx 1$, most of that light has been absorbed or emitted. On Titan, the upper haze becomes opaque to sunlight very high up ($\sim 94\text{ km}$, orange), thermal infrared heat escapes to space much lower down ($\sim 31\text{ km}$, dark blue), and a second solar window lets some sunlight reach almost to the ground ($\sim 1\text{ km}$, teal). That vertical separation—**sunlight absorbed high up, heat trapped lower down**—is the exact physical reason Titan has both a warm stratosphere and a greenhouse-warmed surface.
+
+To regenerate all four figures locally:
+```bash
+python generate_figures.py
+```
+
+---
+
 ## Benchmark Reproduction & Sensitivity Results
 
 Default parameters reproduce the **Robinson & Catling (2012)** Titan benchmark (`p0_bar = 1.50`, `tau0 = 5.30`, `k1_haze = 120.0`, `k2_trop = 0.20`, `f1_haze = 1.5 / 2.6`, `bond_albedo = 0.30435` giving $F_{\text{abs}} = 2.60\text{ W m}^{-2}$, `eps_surf = 1.0`):
