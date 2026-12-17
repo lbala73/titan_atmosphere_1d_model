@@ -21,3 +21,6 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Cassini/CIRS profiles downloaded by polar_profiles.py --fetch
+data/
