@@ -3,7 +3,7 @@
 This repository contains two complementary 1D radiative-transfer models of Titan's atmosphere:
 
 1. **Global-Mean 1D Grey Radiative-Convective Equilibrium (RCE) Model** (`titan_RT.py`, `app.py`, `generate_figures.py`): Reproduces the analytic two-channel shortwave + grey thermal-IR benchmark of **Robinson & Catling (2012)** with Huygens HASI residual diagnostics, publication-style explanatory figures, and an interactive **Streamlit + Plotly** web explorer.
-2. **Band-Resolved Middle-Atmosphere Radiative Transfer & Polar HCN Cloud Hindcast** (`polar_profiles.py`, `band_radiation.py`, `solar_heating.py`, `cloud_onset.py`, `hindcast.py`, `levers.py`): Computes HITRAN line-by-line layer-to-layer thermal exchange matrices in $20\text{ cm}^{-1}$ bins validated against **Bézard et al. (2018)**, couples them with Cassini/CIRS south-polar limb retrievals (**Mathé et al. 2020**; **Vinatier et al. 2015**), spherical-geometry polar-twilight insolation, and laboratory HCN ice vapor-pressure curves (**Hudson & Gerakines 2023**; **Yu et al. 2023**) to test what drove the rapid cooling before Titan's May 2012 south polar HCN cloud.
+2. **Band-Resolved Middle-Atmosphere Radiative Transfer & Polar Cloud Attribution** (`polar_profiles.py`, `band_radiation.py`, `solar_heating.py`, `cloud_onset.py`, `validate_band_radiation.py`, `validate_polar_cooling.py`, `convergence.py`, `hindcast.py`, `levers.py`): Computes HITRAN line-by-line layer-to-layer thermal exchange matrices in $20\text{ cm}^{-1}$ bins benchmarked against **Bézard et al. (2018)** and **Teanby et al. (2017)**, couples them with Cassini/CIRS south-polar limb retrievals (**Mathé et al. 2020**; **Vinatier et al. 2015, 2020**), spherical-geometry polar-twilight insolation, and laboratory ice vapor-pressure curves (**Hudson & Gerakines 2023**; **Yu et al. 2023**; **Hudson et al. 2022**) to dissect what cooled Titan's south pole before the May 2012 HCN ice cloud and build an observational checklist for the northern autumn cloud predicted for 2027 (**de Batz de Trenquelléon et al. 2025/2026**).
 
 All vertical profiles, fluxes, heating rates, and spectral outputs are packaged as labeled `xarray.Dataset` objects.
 
@@ -131,9 +131,19 @@ This is a simplified 1D grey model designed for physical insight and reproductio
 
 ---
 
-## Band-Resolved Polar Radiative Transfer & 2012 HCN Cloud Hindcast
+## Band-Resolved Polar Radiative Transfer & 2012 HCN Cloud Attribution
 
-Moving beyond the global-mean grey approximation, the repository includes a band-resolved thermal infrared model and Cassini/CIRS polar analysis pipeline designed to investigate the rapid stratospheric cooling preceding Titan's May 2012 south polar HCN ice cloud (~300 km; de Kok et al. 2014; West et al. 2016).
+Moving beyond the global-mean grey approximation, the repository includes a band-resolved thermal infrared model and Cassini/CIRS polar analysis pipeline designed to answer a focused radiative-transfer question:
+
+> **Can radiative cooling by the gases and haze observed over Titan's south pole cool $300\text{ km}$ from $\sim 170\text{ K}$ to ice saturation between 19 February and 19 May 2012—and if not, how much additional cooling or enrichment is required, and what does that imply for northern autumn observations in 2027?**
+
+### Scientific Context (2025–2026 Literature)
+Recent 3D general circulation models (GCMs) disagree on the radiative and microphysical drivers of Titan's high-altitude polar clouds:
+- **de Batz de Trenquelléon et al. (2025a,b; *Nat. Commun.* 2025/2026)** reproduce the 2012 southern cloud and **predict the next northern polar cloud onset in late 2027** (JWST-detectable in 2028) using the 3D Titan PCM, in which enriched benzene ($\text{C}_6\text{H}_6$) nucleates first on haze and serves as cloud condensation nuclei (CCN) for HCN near $\sim 130\text{ K}$. Notably, its 23-band correlated-$k$ thermal RT includes only four gases ($\text{CH}_4$, $\text{C}_2\text{H}_6$, $\text{C}_2\text{H}_2$, $\text{HCN}$).
+- **Lombardo & Lora (*JGR: Planets*, 2026)** find that an independent 3D GCM fails to cool the winter stratosphere sufficiently for pure HCN condensation at $300\text{ km}$ and report minimal radiative impact from compositional seasonality.
+- **Teanby et al. (2017)** showed that short-lived polar-enriched trace gases ($\text{C}_3\text{H}_4$, $\text{C}_4\text{H}_2$, $\text{HC}_3\text{N}$) become the dominant mesospheric IR coolers in the winter polar vortex, while **Hanson et al. (2023)** showed that matching observed cloud particle sizes and number densities with pure HCN requires $\sim 97\text{–}110\text{ K}$ rather than $\sim 125\text{ K}$.
+
+Because polar air is subsiding (which warms it adiabatically), a **1D line-by-line radiative column with no subsidence provides a clean cold bound** for any prescribed gas and haze composition. Rather than claiming a competing 2027 onset date, this project isolates each radiative lever (fading sunlight, four main gases, minor polar coolers, polar haze, and updated laboratory vapor pressures) and translates the resulting thresholds into an observational checklist for 2027–2028.
 
 ### Pipeline Overview
 
@@ -142,29 +152,47 @@ Moving beyond the global-mean grey approximation, the repository includes a band
 | `polar_profiles.py` | Downloads (from VESPA, verified via `polar_profiles_manifest.json` SHA-256 checksums) and regrids 9 Cassini/CIRS south-polar epochs from **Mathé et al. (2020)** ($L_s = 1^\circ\text{–}76^\circ$, $68^\circ\text{S–}86^\circ\text{S}$) into `xarray.Dataset` objects, preserving `flag` semantics (detections, $2\sigma$ upper limits, a priori, mixed intervals). |
 | `band_radiation.py` | Line-by-line HITRAN Voigt opacity ($\text{CH}_4$, $\text{C}_2\text{H}_6$, $\text{C}_2\text{H}_2$, $\text{HCN}$ + isotopologues with Titan D/H and $^{15}\text{N}$ scaling) reduced to $20\text{ cm}^{-1}$ layer-to-layer exchange matrices (Bézard et al. 2018, Sec. 3.2), analytic Jacobian, Gaussian-perturbation radiative relaxation times, linearly implicit Euler time stepping (`integrate` and `integrate_with_rebuild`), and $1/r^2$ hydrostatic altitude contraction (`hydrostatic_altitude`). |
 | `validate_band_radiation.py` | Benchmarks `band_radiation.py` against **Bézard et al. (2018)** low-latitude ($20^\circ\text{S}$, March 2007, Vinatier et al. 2010) relaxation times ($\sim 16\text{ d}$ at $0.1\text{ mbar}$, $\sim 215\text{ d}$ at $5\text{ mbar}$) and cooling rates. |
+| `validate_polar_cooling.py` | Compares polar long-wave cooling rates from Mathé et al. (2020) epochs (`Ls05`, `Ls25`) against **Teanby et al. (2017, Table 1)** as a disclosed model-to-model consistency check. |
+| `convergence.py` | Numerical convergence suite on the 90-day Feb 2012 darkness case (time step, angular quadrature, spectral bin width, vertical resolution, top/bottom boundaries, and frozen vs. rebuilt opacity). |
 | `solar_heating.py` | Spherical-geometry, slant-path (Chapman) diurnal-mean insolation for Titan's extended atmosphere (accounting for polar twilight at 300 km when the surface is in polar night), anchored to Bézard et al. (2018) heating rates with Saturn orbital eccentricity. |
 | `cloud_onset.py` | HCN ice saturation vapor pressure (**Hudson & Gerakines 2023** laboratory Cox fit; **Yu et al. 2023** sensitivity curve), saturation temperatures, and interpolated first-onset detection. |
-| `check_feb2012.py` | Static saturation check on the 19 Feb 2012 ($L_s = 30.6^\circ$, $65^\circ\text{S–}81.5^\circ\text{S}$) **Vinatier et al. (2015)** CIRS profiles, showing $T(300\text{ km}) \approx 170\text{ K}$ (~55 K above saturation for retrieved February HCN). |
-| `hindcast.py` | 90-day (19 Feb $\to$ 19 May 2012) cooling hindcast comparing three scenarios: **A** (no sunlight), **B** (fading seasonal sunlight, no subsidence), and **C** (fading sunlight + February balance). |
-| `levers.py` | Sensitivity experiments scaling polar haze opacity and trace-gas enrichment ($\text{C}_2\text{H}_2$, $\text{C}_2\text{H}_6$, $\text{HCN}$) to test what closes the remaining gap to HCN saturation. |
+| `check_feb2012.py` | Static saturation check on the 19 Feb 2012 ($L_s = 30.6^\circ$, $65^\circ\text{S–}81.5^\circ\text{S}$) **Vinatier et al. (2015)** CIRS profiles, showing $T(300\text{ km}) \approx 170\text{ K}$ ($\sim 55\text{ K}$ above saturation for retrieved February HCN). |
+| `hindcast.py` | Exploratory 90-day (19 Feb $\to$ 19 May 2012) cooling hindcast comparing three scenarios: **A** (no sunlight), **B** (fading seasonal sunlight, no subsidence), and **C** (fading sunlight + February balance). |
+| `levers.py` | Exploratory sensitivity runs scaling polar haze opacity and trace-gas enrichment ($\text{C}_2\text{H}_2$, $\text{C}_2\text{H}_6$, $\text{HCN}$) to test what closes the remaining gap to HCN saturation. |
 
-### Key Figures & Findings
+### Key Figures & Current Results
 
 #### 5. Cassini/CIRS South Polar Evolution (`figures/05_polar_profiles_cirs.png`)
 ![Cassini CIRS South Polar Profiles](figures/05_polar_profiles_cirs.png)
 
 Generated by `generate_polar_figures.py` from the Mathé et al. (2020) limb retrievals, showing south polar cooling and multi-order-of-magnitude enrichment of $\text{HCN}$, $\text{C}_2\text{H}_2$, and $\text{C}_6\text{H}_6$ from just after the August 2009 equinox ($L_s = 1^\circ$) into deep winter ($L_s = 76^\circ$). Native $2\sigma$ upper limits are plotted as left-pointing triangles rather than detections.
 
-#### 6. Band-Resolved Cooling Validation Against Bézard et al. (2018) (`figures/06_band_radiation_validation.png`)
+#### 6. Band-Resolved Cooling Benchmark Against Bézard et al. (2018) (`figures/06_band_radiation_validation.png`)
 ![Band Radiation Validation](figures/06_band_radiation_validation.png)
 
-Generated by `validate_band_radiation.py` using the March 2007 $20^\circ\text{S}$ Vinatier et al. (2010) profiles. Including haze emission reproduces Bézard et al. (2018)'s radiative relaxation times ($\sim 16\text{ days}$ at $0.1\text{ mbar}$, $\sim 215\text{ days}$ at $5\text{ mbar}$) and cooling rates across the middle atmosphere.
+Generated by `validate_band_radiation.py` using the March 2007 $20^\circ\text{S}$ Vinatier et al. (2010) profiles. Flat mid-IR haze passes all four pre-set criteria against Bézard et al. (2018) ($\sim 16\text{ d}$ at $0.1\text{ mbar}$, $\sim 215\text{ d}$ at $5\text{ mbar}$); linear haze without far-IR emission misses the $5\text{ mbar}$ cooling floor slightly ($3.56\times 10^{-7}$ vs. $3.8\times 10^{-7}\text{ K s}^{-1}$), while adding a smooth far-IR haze roll-off ($\nu^1\text{–}\nu^2$ below $600\text{ cm}^{-1}$) brings both cooling and relaxation times directly into the published ranges.
 
-#### Key Hindcast Takeaways (19 Feb $\to$ 19 May 2012, $300\text{ km}$)
-- **Observed initial state (`check_feb2012.py`):** At $81.5^\circ\text{S}$ on 19 Feb 2012, Cassini/CIRS measured $T \approx 170\text{ K}$ at $300\text{ km}$ ($0.055\text{ mbar}$) with $q_{\text{HCN}} \approx 1.8\times 10^{-7}$ ($T_{\text{sat}} \approx 113\text{ K}$; enriching HCN to $10^{-5}$ raises $T_{\text{sat}}$ to $\sim 126\text{ K}$).
-- **Fading sunlight alone is small (`hindcast.py`, Scenario C):** Because $300\text{ km}$ stays illuminated over Titan's limb well into southern autumn, fading sunlight over 90 days accounts for only a few K of cooling ($\le 6.5\text{ K}$ across stress tests).
-- **Even complete darkness with February's four main gas coolers falls short (Scenario A):** Turning off all sunlight and dynamical heating cools geometric $300\text{ km}$ to $132\text{–}144\text{ K}$ (depending on far-IR haze roll-off)—still $20\text{–}32\text{ K}$ above saturation for February HCN (and $8\text{–}20\text{ K}$ short even for $q_{\text{HCN}} = 10^{-5}$ at the hydrostatically contracted pressure).
-- **Current scope & caveats:** `band_radiation.py` currently includes four gases ($\text{CH}_4$, $\text{C}_2\text{H}_6$, $\text{C}_2\text{H}_2$, $\text{HCN}$) in LTE (valid below $\sim 0.01\text{ mbar}$) and omits additional polar-enriched coolers ($\text{HC}_3\text{N}$, $\text{C}_4\text{H}_2$, $\text{C}_3\text{H}_4$, $\text{C}_6\text{H}_6$, $\text{CO}_2$), scattering, and microphysical nucleation/supersaturation; the Feb 2012 CIRS profiles stop at $81.5^\circ\text{S}$, equatorward of the cloud's $\sim 85.5^\circ\text{S}$ circulation pole.
+#### Summary of Completed Checks & Exploratory Bounds
+- **Polar cooling consistency check (`validate_polar_cooling.py` vs. Teanby et al. 2017):** Using the low-latitude $\nu^2$ far-IR haze profile on the matched `Ls05` (Jan 2010, $74^\circ\text{S}$) and `Ls25` (Sep 2011, $86^\circ\text{S}$) epochs passes at $0.01\text{ mbar}$ (ratios `0.96`, `1.34`; limit `2.0`) and narrowly exceeds the pre-set `1.5` limit at $0.1\text{ mbar}$ (`1.53`, `1.58` — over-cooling, not under-cooling). Without far-IR haze, ratios are `0.96–1.12` at $0.1\text{ mbar}$. Cross-checking the observed March 2015 polar haze profile (**Vinatier et al. 2020**) indicates polar haze near $270\text{ km}$ is $\sim 3.5\times$ thinner than the low-latitude profile, pointing to assumed haze as the main cause; a follow-up check with observed 2015 polar haze is planned (Step 1b).
+- **Ice target check (HCN vs. $\text{C}_6\text{H}_6$):** At $300\text{ km}$ ($0.055\text{ mbar}$), retrieved Feb 2012 HCN ($1.8\times 10^{-7}$) saturates at $113\text{–}116\text{ K}$ (Hudson / Yu curves), rising to $124\text{–}126\text{ K}$ at enriched $10^{-5}$ abundances. In pre-cloud Sep 2011 (`Ls25`), $\text{C}_6\text{H}_6$ at $300\text{ km}$ is only an upper limit ($T_{\text{sat}} \le 120\text{ K}$ on the Dykyj/Hudson 2022 curve; $\le 108\text{ K}$ on Dubois 2021), whereas by deep winter (`Ls76a`, Jan 2016, $86^\circ\text{S}$), $\text{C}_6\text{H}_6$ is detected at actual $300\text{ km}$ ($0.020\text{ mbar}$, $q = 2.0\times 10^{-7}$) with $T_{\text{sat}} = 132.8\text{ K}$ ($+11.7\text{ K}$ warmer than HCN there). Both HCN saturation and alternative thresholds ($125\text{ K}$, $130\text{ K}$, and Hanson et al.'s $97\text{–}110\text{ K}$) are therefore tracked.
+- **90-day Feb–May 2012 exploratory bounds (`hindcast.py`):**
+  - **Fading sunlight alone (Scenario C):** Because $300\text{ km}$ remains illuminated over Titan's limb well into southern autumn, fading sunlight over 90 days accounts for at most **$6.5\text{ K}$** of cooling across stress tests (including $85.5^\circ\text{S}$ and orbital eccentricity).
+  - **Complete darkness with Feb 2012's four main gases (Scenario A):** Cools geometric $300\text{ km}$ from $169.5\text{ K}$ to $132\text{–}144\text{ K}$ (depending on far-IR haze roll-off)—still **$20\text{–}32\text{ K}$ above saturation** for Feb HCN (and $8\text{–}20\text{ K}$ short even for $q_{\text{HCN}} = 10^{-5}$ at the hydrostatically contracted pressure).
+
+### Research Roadmap (Current Status)
+
+| Step | Description | Status |
+| :--- | :--- | :--- |
+| **Step 0** | Freeze baseline code & unit test suite (51 tests passing) | **Done** |
+| **Step 1** | Polar cooling comparison vs. Teanby et al. (2017) (`validate_polar_cooling.py`) | **Done** *(disclosed consistency check; `1.53–1.58×` at `0.1 mbar` with low-lat haze)* |
+| **Target check** | HCN vs. $\text{C}_6\text{H}_6$ saturation thresholds at $300\text{ km}$ | **Done** |
+| **Step 2** | Numerical convergence (`convergence.py`: `dt/2`, 8 angles, $10\text{ cm}^{-1}$ bins, 80 layers, $100\text{ mbar}$ bottom, $10^{-4}\text{ mbar}$ top, rebuilt opacity) | **In progress** *(first 3 checks agree within $\le 0.02\text{ K}$)* |
+| **Step 3** | Add HITRAN polar minor coolers ($\text{C}_2\text{H}_4$, $\text{C}_4\text{H}_2$, $\text{HC}_3\text{N}$, $\text{CO}_2$); note $\text{C}_3\text{H}_4$ and $\text{C}_6\text{H}_6$ lack HITRAN line lists | **Planned** |
+| **Step 1b** | March 2015 (`Ls66`) cooling check vs. Teanby et al. (2017) using observed **Vinatier et al. (2020)** polar haze | **Planned** |
+| **Steps 4, 4b, 5** | Full 90-day radiative attribution budget (fixed gases, matched-latitude enrichment trajectory, $86^\circ\text{S}$ case, and enrichment factor $f$ separating cooling vs. frost-point shift) | **Planned** |
+| **Step 6** | 2027 northern autumn observational checklist (orbital-eccentricity sunlight adjustment + $(T, q_{\text{HCN}}, q_{\text{C}_6\text{H}_6})$ thresholds for JWST; citing de Batz et al. 2026 for onset timing) | **Planned** |
+
+- **Key caveats:** `band_radiation.py` currently includes four gases in LTE (valid below $\sim 0.01\text{ mbar}$) and omits scattering and cloud microphysics; far-IR haze spectral shape remains the largest single radiative uncertainty; Feb 2012 CIRS profiles stop at $81.5^\circ\text{S}$, equatorward of the cloud's $\sim 85.5^\circ\text{S}$ circulation pole (West et al. 2016).
 
 ---
 
@@ -212,10 +240,12 @@ The app lets you:
    ```
    *(HITRAN line lists and Vinatier et al. 2010/2015 profiles download automatically into `data/` on first run.)*
 
-2. **Generate the CIRS polar figure & run the Bézard et al. (2018) validation:**
+2. **Generate the CIRS polar figure & run the Bézard (2018) / Teanby (2017) benchmarks and convergence checks:**
    ```bash
    python generate_polar_figures.py
    python validate_band_radiation.py
+   python -u validate_polar_cooling.py
+   python -u convergence.py
    ```
 
 3. **Run the HCN saturation checks and 90-day 2012 hindcast:**
@@ -243,11 +273,17 @@ The app lets you:
 - **Mathé, C., et al. (2020).** Seasonal changes in the middle atmosphere of Titan from Cassini/CIRS observations: Temperature and trace species abundance profiles from 2004 to 2017. *Icarus*, 344, 113547. https://doi.org/10.1016/j.icarus.2019.113547
 - **Vinatier, S., et al. (2010).** Analysis of Cassini/CIRS limb spectra of Titan acquired during the nominal mission I: Hydrocarbons, nitriles and $\text{CO}_2$ vertical mixing ratio profiles. *Icarus*, 205(2), 559–570. https://doi.org/10.1016/j.icarus.2009.08.013
 - **Vinatier, S., et al. (2015).** Seasonal variations in Titan's middle atmosphere during the northern spring derived from Cassini/CIRS observations. *Icarus*, 250, 95–115. https://doi.org/10.1016/j.icarus.2014.11.019
+- **Vinatier, S., Mathé, C., Bézard, B., Vatant d'Ollone, J., & Lebonnois, S. (2020).** Temperature and chemical species distributions in the middle atmosphere observed during Titan's late northern spring to early summer. *Astronomy & Astrophysics*, 641, A116. https://doi.org/10.1051/0004-6361/202038411
 - **de Kok, R. J., Teanby, N. A., Maltagliati, L., Irwin, P. G. J., & Vinatier, S. (2014).** HCN ice in Titan's high-altitude southern polar cloud. *Nature*, 514, 65–67. https://doi.org/10.1038/nature13789
-- **West, R. A., et al. (2016).** Cassini Imaging Science Subsystem observations of Titan's south polar cloud. *Icarus*, 270, 399–408. https://doi.org/10.1016/j.icarus.2014.12.034
+- **West, R. A., et al. (2016).** Cassini Imaging Science Subsystem observations of Titan's south polar cloud. *Icarus*, 270, 399–408. https://doi.org/10.1016/j.icarus.2014.11.038
 - **Teanby, N. A., et al. (2017).** The formation and evolution of Titan's winter polar vortex. *Nature Communications*, 8, 1586. https://doi.org/10.1038/s41467-017-01839-z
+- **Dubois, D., et al. (2021).** Investigating the Condensation of Benzene ($\text{C}_6\text{H}_6$) in Titan's South Polar Cloud System with a Combination of Laboratory, Observational, and Modeling Tools. *The Planetary Science Journal*, 2(4), 121.
+- **Hudson, R. L., Yarnall, Y. Y., & Gerakines, P. A. (2022).** Benzene Vapor Pressures at Titan Temperatures: First Microbalance Results. *The Planetary Science Journal*, 3(5), 120. https://doi.org/10.3847/PSJ/ac67a5
 - **Hudson, R. L., & Gerakines, P. A. (2023).** Infrared Spectra and Vapor Pressures of Crystalline $\text{C}_2\text{N}_2$, with Comparisons to Crystalline HCN. *The Planetary Science Journal*, 4, 205.
-- **Yu, X., et al. (2023).** Material Properties of Organic Liquids, Ices, and Hazes on Titan. *The Astrophysical Journal Supplement Series*, 266(2), 30.
+- **Hanson, L. E., Waugh, D., Barth, E., & Anderson, C. M. (2023).** Investigation of Titan's South Polar HCN Cloud during Southern Fall Using Microphysical Modeling. *The Planetary Science Journal*, 4, 237. https://doi.org/10.3847/PSJ/ad0837
+- **Yu, X., et al. (2023).** Material Properties of Organic Liquids, Ices, and Hazes on Titan. *The Astrophysical Journal Supplement Series*, 266(2), 30. https://doi.org/10.3847/1538-4365/acc6cf
+- **de Batz de Trenquelléon, B., Rannou, P., Lebonnois, S., & Vinatier, S. (2025/2026).** Origin, evolution, and fate of Titan's polar clouds. *Nature Communications*, 17, 250. https://doi.org/10.1038/s41467-025-66955-7
+- **Lombardo, N. A., & Lora, J. M. (2026).** Interaction of Trace Species and Three-Dimensional Circulation in Titan's Middle Atmosphere. *Journal of Geophysical Research: Planets*, e2026JE009948. https://doi.org/10.1029/2026JE009948
 - **Gordon, I. E., et al. (2022).** The HITRAN2020 molecular spectroscopic database. *Journal of Quantitative Spectroscopy and Radiative Transfer*, 277, 107949.
 
 ---
