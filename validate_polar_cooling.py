@@ -19,6 +19,7 @@ HC3N, C6H6 and CO2, so any difference from missing gases can only make this mode
     python -u validate_polar_cooling.py
 """
 
+import sys
 import time
 
 import numpy as np
@@ -26,6 +27,7 @@ import numpy as np
 import band_radiation as br
 import polar_profiles as pp
 import validate_band_radiation as val
+import check_feb2012 as obs
 
 DAY = 86400.0
 LEVELS = np.array([0.01, 0.1, 1.0])                        # mbar
@@ -46,12 +48,47 @@ def layer_profile(p_mid: np.ndarray, p: np.ndarray, y: np.ndarray, flag: np.ndar
     return np.exp(out) if log_values else out
 
 
+# "repeat" (python validate_polar_cooling.py repeat): 100 mbar bottom with a deep temperature extension,
+# decided in notes/research_plan.md on 2026-12-24 before this run. Default is the first run's setup (10 mbar).
+REPEAT = len(sys.argv) > 1 and sys.argv[1] == "repeat"
+CONDENSED = REPEAT and "condensed" in sys.argv     # "repeat condensed": Ls 25 only, gases condensed out below 30 mbar
+P_BOT = 100.0 if REPEAT else 10.0
+if CONDENSED:
+    COMPARE = {"Ls25": "2011/09"}
+TAPER_TO_MBAR = 20.0
+
+
+def feb2012_deep_profile() -> tuple[np.ndarray, np.ndarray]:
+    """CIRS 19 Feb 2012 temperature at 81.5S (Vinatier 2015), pressure [mbar] and T [K], to 1.5 bar."""
+    stem = "80S_256E_Ls31_2012_02_19_profT.txt"
+    _, temp = obs.read(stem)
+    text = (obs.DATA_DIR / stem).read_text(encoding="latin-1")
+    deep = np.array([[float(x) for x in line.split()] for line in text.splitlines()
+                     if len(line.split()) == 2 and all(s[0].isdigit() for s in line.split())])
+    p_all = np.concatenate([temp[:, 1], deep[:, 0]])
+    T_all = np.concatenate([temp[:, 2], deep[:, 1]])
+    order = np.argsort(p_all)
+    return p_all[order], T_all[order]
+
+
+def extend_deep(p_mid: np.ndarray, T: np.ndarray, p_ret_max: float) -> np.ndarray:
+    """Below the deepest retrieved level: Feb 2012 profile shifted by the mismatch there, tapering to zero at 20 mbar."""
+    p_f, T_f = feb2012_deep_profile()
+    feb = np.interp(np.log(p_mid), np.log(p_f), T_f)
+    shift = np.interp(np.log(p_ret_max), np.log(p_mid), T) - np.interp(np.log(p_ret_max), np.log(p_f), T_f)
+    w = np.clip((np.log(TAPER_TO_MBAR) - np.log(p_mid)) / (np.log(TAPER_TO_MBAR) - np.log(p_ret_max)), 0.0, 1.0)
+    return np.where(p_mid > p_ret_max, feb + shift * w, T)
+
+
 def epoch_atmosphere(key: str) -> tuple[br.Atmosphere, np.ndarray]:
     ds = pp.load_epoch(key)
     p = ds.pressure.values
-    p_edges = np.geomspace(1e-3, 10.0, 41)
+    p_edges = np.geomspace(1e-3, P_BOT, int(round(10 * np.log10(P_BOT / 1e-3))) + 1)
     p_mid = np.sqrt(p_edges[:-1] * p_edges[1:])
     T = layer_profile(p_mid, p, ds["T"].values, ds["T_flag"].values, False)
+    if REPEAT:
+        p_ret_max = p[ds["T_flag"].values == pp.FLAG_MEASURED].max()
+        T = extend_deep(p_mid, T, p_ret_max)
 
     ok = (ds["T_flag"].values == pp.FLAG_MEASURED) & np.isfinite(ds["z"].values)
     i = np.argmin(np.abs(np.log(p[ok]) - np.log(1.0)))
@@ -61,6 +98,8 @@ def epoch_atmosphere(key: str) -> tuple[br.Atmosphere, np.ndarray]:
     for gas in ("C2H2", "C2H6", "HCN"):
         sub = ds.sel(species=gas)
         vmr[gas] = layer_profile(p_mid, p, sub["q"].values, sub["q_flag"].values, True)
+        if CONDENSED:
+            vmr[gas] = np.where(p_mid < 30.0, vmr[gas], 1e-12)      # condensed out below ~30 mbar
     return br.Atmosphere(p_edges, z, vmr), T
 
 
@@ -96,7 +135,7 @@ def main() -> None:
                 print(f"  primary at {lev} mbar: ratio {ratio:.2f}, limit {FACTOR[lev]} -> {'PASS' if ok else 'FAIL'}")
                 if not ok:
                     failures.append((key, lev, ratio))
-    print("\nSTEP 1:", "PASS" if not failures else f"FAIL {failures}")
+    print("\nSTEP 1 (Ls 25 only, gases condensed below 30 mbar; a sensitivity check, not the Step 1 verdict):" if CONDENSED else "\nSTEP 1:", "PASS" if not failures else f"FAIL {failures}")
     print(f"finished in {(time.time() - t_start) / 60:.0f} min")
 
 

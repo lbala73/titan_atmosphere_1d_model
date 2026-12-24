@@ -114,7 +114,8 @@ def main() -> None:
 
     for name, kw in (("layers 80", dict(n_layers=80)),
                      ("bottom 100 mbar", dict(p_bot=100.0)),
-                     ("top 1e-4 mbar", dict(p_top=1e-4))):
+                     ("top 1e-4 mbar", dict(p_top=1e-4)),
+                     ("bottom 300 mbar", dict(p_bot=300.0))):
         if todo(name):
             say(f"{name}: opacity")
             a, T = feb_atmosphere(**kw)
@@ -147,6 +148,10 @@ def main() -> None:
         good = abs(d) <= lim
         ok &= good
         print(f"  {name:18s} {d:+6.2f} K   limit {lim} K   {'pass' if good else 'FAIL'}")
+    # Follow-up after the 100 mbar failure: is 100 mbar itself converged? (limit 2 K, plan rule)
+    if "bottom 300 mbar" in results and "bottom 100 mbar" in results:
+        d = results["bottom 300 mbar"]["T300"] - results["bottom 100 mbar"]["T300"]
+        print(f"  follow-up: bottom 100 -> 300 mbar {d:+6.2f} K   limit 2.0 K   {'pass' if abs(d) <= 2.0 else 'FAIL'}")
     print("STEP 2:", "PASS" if ok else "FAIL (adopt the finer setting for that item and repeat)")
 
 
