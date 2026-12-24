@@ -84,6 +84,14 @@ ISOTOPOLOGUES = (
     Isotopologue("HCN", 70, 27.0109),
     Isotopologue("HCN", 71, 28.0143),
     Isotopologue("HCN", 72, 28.0079, 272.0 / 65.0),   # Titan 14N/15N in HCN ~ 60-68
+    # Step 3 additions (used only when the gas is present in Atmosphere.vmr, so earlier results are unchanged).
+    # C4H2 and HC3N list default line widths (0.100 cm-1/atm, n = 0.75) for nearly all lines.
+    Isotopologue("CO2", 7, 43.98983),
+    Isotopologue("CO2", 8, 44.99319),
+    Isotopologue("C2H4", 90, 28.0313),
+    Isotopologue("C2H4", 91, 29.03466),
+    Isotopologue("C4H2", 116, 50.01565),
+    Isotopologue("HC3N", 109, 51.0109),
 )
 
 NU_MIN, NU_MAX, BIN_WIDTH = 10.0, 1510.0, 20.0
