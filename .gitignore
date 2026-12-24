@@ -24,3 +24,6 @@ Thumbs.db
 
 # Cassini/CIRS profiles downloaded by polar_profiles.py --fetch
 data/
+
+# Local working notes, plans, and run logs
+notes/
