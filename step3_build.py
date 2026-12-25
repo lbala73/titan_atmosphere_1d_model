@@ -24,6 +24,7 @@ import numpy as np
 import band_radiation as br
 import convergence_repeat as cr
 import polar_profiles as pp
+import provenance as prov
 import validate_band_radiation as val
 
 HERE = Path(__file__).resolve().parent
@@ -94,8 +95,7 @@ def main():
     say(f"stage 2: timed 8-gas opacity build, {WORKERS} workers")
     t0 = time.time()
     hazes = [a * val.haze_absorption(atm8, s, b) for s, b, a in CASES]
-    cols = br.build_columns(atm8, T0, hazes, workers=WORKERS, verbose=True)
-    CACHE_8GAS.write_bytes(pickle.dumps(cols))
+    cols = prov.load_or_build_columns(CACHE_8GAS, atm8, T0, hazes, "step3 8-gas", workers=WORKERS, verbose=True)
     say(f"  8-gas build took {(time.time() - t0) / 60:.1f} min (4-gas builds took about 13)")
 
     # ---- 3. zero-gas check ---------------------------------------------------------------------------------

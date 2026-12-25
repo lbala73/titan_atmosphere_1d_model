@@ -54,6 +54,8 @@ def main() -> None:
     atm, T0 = atmosphere(p_bot=100.0)
     if CACHE.exists():
         col0 = pickle.loads(CACHE.read_bytes())
+        import provenance as prov
+        prov.check_columns(col0, atm, T0, 'step 2 baseline')
     else:
         say("baseline: opacity")
         col0 = build(atm, T0)

@@ -15,6 +15,8 @@ DAY = 86400.0
 atm4, T0 = cr.atmosphere(p_bot=100.0)
 atm8 = s3.with_new_gases(atm4, "Ls66")
 cols = pickle.loads(s3.CACHE_8GAS.read_bytes())
+import provenance as prov
+prov.check_columns(cols, atm8, T0, 'step3 8-gas')
 ALLOWED = [0, 1, 2, 3]            # the four calibrated haze cases (diagnostic excluded)
 NAMES = [dp.label(dp.CASES[i]) for i in ALLOWED]
 runs = {}

@@ -24,6 +24,7 @@ import numpy as np
 
 import band_radiation as br
 import polar_profiles as pp
+import provenance as prov
 import validate_band_radiation as val
 import validate_polar_cooling as vc
 import step3_build as s3
@@ -31,6 +32,7 @@ import step3_build as s3
 HERE = Path(__file__).resolve().parent
 NGAS = sys.argv[1] if len(sys.argv) > 1 else "4"
 MATCHED_T = len(sys.argv) > 2 and sys.argv[2] == "T81"      # deviation recorded 2026-12-25: temperature from the haze file (81.3S)
+ALLOW_MISMATCH = "mismatch" in sys.argv[2:]                  # reproduces the first (mismatched) run; otherwise a mismatch stops the run
 TAG = NGAS + ("_T81" if MATCHED_T else "")
 LEVELS = np.array([0.01, 0.1, 1.0])
 TEANBY = np.array([1.2, 0.11, 0.04])          # 2015/03, K/day
@@ -75,6 +77,13 @@ def main():
         for lev in (0.03, 0.1, 1.0):
             print(f"   {lev} mbar: {np.interp(np.log(lev), lp, Tn):.1f} K (was {np.interp(np.log(lev), lp, T):.1f} K)", flush=True)
         T = Tn
+    try:
+        d = prov.check_temperature_agreement('Step 1b temperature vs haze-file temperature', atm.p_mid, T, po, To)
+        print('temperature agrees with the haze file column (K difference at 0.03/0.1/1 mbar):', {k: round(v, 1) for k, v in d.items()}, flush=True)
+    except ValueError as err:
+        if not ALLOW_MISMATCH:
+            raise
+        print('WARNING (allowed by the mismatch flag):', err, flush=True)
     k_model = val.haze_absorption(atm, "flat", None)[:, -1]       # model k at 1090 cm-1 (flat shape = 1 above 600)
     k_obs = np.exp(np.interp(np.log(p), np.log(po), np.log(ko)))
     deep = p > po.max()
@@ -87,13 +96,8 @@ def main():
         print(f"   {p[i]:.3f} mbar: observed {k_obs[i]:.2e} cm-1, model x1 {k_model[i]:.2e}, observed/model = {scale[i]:.2f}", flush=True)
     hazes = [None if s is None else val.haze_absorption(atm, s, b) * scale[:, None] for _, s, b in HAZES]
     cache = HERE / "data" / f"step1b_columns_{TAG}gas.pkl"
-    try:
-        cols = pickle.load(open(cache, "rb"))
-    except FileNotFoundError:
-        print(f"{time.strftime('%H:%M')} building opacity ({NGAS} gases, 6 workers) ...", flush=True)
-        cols = br.build_columns(atm, T, hazes, workers=6, verbose=True)
-        pickle.dump(cols, open(cache, "wb"))
-        print(f"  done after {(time.time() - t0) / 60:.0f} min", flush=True)
+    cols = prov.load_or_build_columns(cache, atm, T, hazes, f"step1b {TAG}", workers=6, verbose=True)
+    print(f"  opacity ready after {(time.time() - t0) / 60:.0f} min", flush=True)
     res = {}
     print(f"\nCooling [K/day] at the observed March 2015 state, {NGAS} gases (model / Teanby 2015/03 = ratio)")
     print(f"{'':32s}" + "".join(f"{x:>22.2f} mbar" for x in LEVELS))

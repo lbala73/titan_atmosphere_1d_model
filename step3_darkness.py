@@ -13,6 +13,8 @@ DAY = 86400.0
 atm4, T0 = cr.atmosphere(p_bot=100.0)
 atm8 = s3.with_new_gases(atm4, "Ls66")
 cols = pickle.loads(s3.CACHE_8GAS.read_bytes())
+import provenance as prov
+prov.check_columns(cols, atm8, T0, 'step3 8-gas')
 old = json.loads(dp.OUT.read_text())
 res = {}
 print(f"{'haze case':32s}{'day':>4s}{'4-gas T300':>11s}{'8-gas T300':>11s}{'change':>8s}{'8-gas too warm by H/Y':>26s}")

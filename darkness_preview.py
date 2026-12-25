@@ -23,6 +23,7 @@ import band_radiation as br
 import cloud_onset as co
 import convergence_repeat as cr
 import hindcast as hc
+import provenance as prov
 import validate_band_radiation as val
 
 DAY, N_DAYS, DT = 86400.0, 90, 0.25
@@ -40,13 +41,9 @@ def label(c):
 def main() -> None:
     t0 = time.time()
     atm, T0 = cr.atmosphere(p_bot=100.0)
-    if CACHE.exists():
-        cols = pickle.loads(CACHE.read_bytes())
-    else:
-        print("building opacity ...", flush=True)
-        cols = br.build_columns(atm, T0, [a * val.haze_absorption(atm, s, b) for s, b, a, _ in CASES], workers=4)
-        CACHE.write_bytes(pickle.dumps(cols))
-        print(f"  done after {(time.time() - t0) / 60:.0f} min", flush=True)
+    cols = prov.load_or_build_columns(CACHE, atm, T0, [a * val.haze_absorption(atm, s, b) for s, b, a, _ in CASES],
+                                      "darkness preview", workers=4)
+    print(f"  opacity ready after {(time.time() - t0) / 60:.0f} min", flush=True)
     results = {}
     print(f"\nstart T(300 km) = {hc.at_300_km(atm, T0)[0]:.1f} K at p = {hc.at_300_km(atm, T0)[1]:.4f} mbar")
     print(f"{'haze case (allowed at)':46s}{'day':>4s}{'T300':>8s}{'p300':>8s}{'HCN q':>9s}{'Tsat H/Y':>12s}{'short by H/Y':>16s}")

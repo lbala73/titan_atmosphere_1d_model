@@ -22,6 +22,8 @@ import hindcast as hc
 DAY, DT = 86400.0, 0.25
 atm, T0 = cr.atmosphere(p_bot=100.0)
 cols = pickle.loads(dp.CACHE.read_bytes())
+import provenance as prov
+prov.check_columns(cols, atm, T0, 'darkness preview')
 out = {}
 print(f"{'haze case (allowed at)':46s}{'day':>5s}{'x1.5 T300':>10s}{'Tsat H/Y':>12s}{'short by H/Y':>16s}")
 for c, col in zip(dp.CASES, cols):

@@ -82,6 +82,8 @@ def extend_deep(p_mid: np.ndarray, T: np.ndarray, p_ret_max: float) -> np.ndarra
 
 def epoch_atmosphere(key: str) -> tuple[br.Atmosphere, np.ndarray]:
     ds = pp.load_epoch(key)
+    import provenance as prov
+    prov.check_epoch_pairing(f"epoch {key}", {"temperature": (ds.attrs["latitude_T_deg"], None), "gases": (ds.attrs["latitude_q_deg"], None)})
     p = ds.pressure.values
     p_edges = np.geomspace(1e-3, P_BOT, int(round(10 * np.log10(P_BOT / 1e-3))) + 1)
     p_mid = np.sqrt(p_edges[:-1] * p_edges[1:])
