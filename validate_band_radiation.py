@@ -23,6 +23,7 @@ not tabulated, so two simple ones bracket it (flat, and linear in wavenumber).
 Nothing is tuned.
 """
 
+import pickle
 import urllib.request
 from pathlib import Path
 
@@ -33,6 +34,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import band_radiation as br
+import plot_style as ps
 
 
 ROOT = Path(__file__).resolve().parent
@@ -128,22 +130,28 @@ def haze_absorption(atm: br.Atmosphere, spectral: str, rolloff: float | None = N
 
 
 def main() -> None:
+    pal = ps.apply_style("psj", context="paper")
     atm, T = reference_atmosphere()
     cases = [
-        ("Gases only", None, "#84b9f3"),
-        ("Gases + haze (linear)", "linear", "#338ced"),
-        ("Gases + haze (flat)", "flat", "#0e3d7e"),
+        ("Gases only", None, pal["fill"]),
+        ("Gases + linear haze", "linear", pal["secondary"]),
+        ("Gases + flat haze", "flat", pal["primary"]),
     ]
     p = atm.p_mid
     at_ref = lambda y: np.exp(np.interp(np.log(P_REF), np.log(p), np.log(y)))
 
-    plt.rcParams.update({"font.size": 9.5, "axes.grid": True, "grid.alpha": 0.18,
-                         "axes.spines.top": False, "axes.spines.right": False})
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 5.2), sharey=True, layout="constrained")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 4.9), sharey=True, layout="constrained")
 
-    print("Building exchange matrices (gas opacity is shared by all three cases) ...", flush=True)
-    hazes = [None if h is None else haze_absorption(atm, h) for _, h, _ in cases]
-    columns = br.build_columns(atm, T, hazes, verbose=True, workers=4)
+    cache = ROOT / "data" / "validate_band_radiation_cols.pkl"
+    if cache.exists():
+        print(f"Loading cached exchange matrices from {cache.name} ...", flush=True)
+        columns = pickle.loads(cache.read_bytes())
+    else:
+        print("Building exchange matrices (gas opacity is shared by all three cases) ...", flush=True)
+        hazes = [None if h is None else haze_absorption(atm, h) for _, h, _ in cases]
+        columns = br.build_columns(atm, T, hazes, verbose=True, workers=6)
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(pickle.dumps(columns))
 
     all_pass = True
     for (label, haze, color), col in zip(cases, columns):
@@ -163,22 +171,23 @@ def main() -> None:
                   f"(paper {lo:.2g}-{hi:.2g})  {'PASS' if ok_cool else 'FAIL'}")
 
         show = (p > 0.01) & (p < 20)
-        ax1.plot(tau[show] / DAY, p[show], color=color, lw=2, label=label)
-        ax2.plot(np.where(cool > 0, cool, np.nan)[show], p[show], color=color, lw=2)
+        ax1.plot(tau[show] / DAY, p[show], color=color, lw=1.9, label=label)
+        ax2.plot(np.where(cool > 0, cool, np.nan)[show], p[show], color=color, lw=1.9)
 
-    ax1.plot(TAU_REF / DAY, P_REF, ls="none", marker="o", ms=8, mfc="white",
-             mec="#191919", mew=1.6, zorder=5, label="Bézard et al. (2018)")
+    ax1.plot(TAU_REF / DAY, P_REF, ls="none", marker="o", ms=7.2, mfc="white",
+             mec="#111111", mew=1.4, zorder=5, label="Bézard et al. (2018)")
     for (lo, hi), pr in zip(COOL_REF, P_REF):
-        ax2.plot([lo, hi], [pr, pr], color="#191919", lw=1.6, marker="|", ms=11, mew=1.6, zorder=5)
-    ax1.set(xscale="log", yscale="log", xlabel="Radiative relaxation time [Earth days]",
-            ylabel="Pressure [mbar]", ylim=(20, 0.01))
-    ax2.set(xscale="log", xlabel="Thermal cooling rate [K/s]")
-    ax1.set_title("A. Relaxation time", loc="left")
-    ax2.set_title("B. Cooling rate (bars: range implied by the paper)", loc="left")
-    ax1.legend(frameon=False, fontsize=8.5)
-    fig.suptitle("Band radiation validation: 20°S, March 2007", fontsize=11)
+        ax2.plot([lo, hi], [pr, pr], color="#111111", lw=1.4, marker="|", ms=10, mew=1.4, zorder=5)
+    ax1.set(xscale="log", yscale="log", xlabel="Radiative Relaxation Time (Earth days)",
+            ylabel="Pressure (mbar)", ylim=(20, 0.01))
+    ax2.set(xscale="log", xlabel=r"Thermal-IR Cooling Rate (K s$^{-1}$)")
+    ax1.set_title("(a) Radiative Relaxation Time", loc="left", pad=6)
+    ax2.set_title("(b) Thermal-IR Cooling Rate", loc="left", pad=6)
+    ax1.legend(frameon=False, fontsize=9.0, loc="upper right")
+    fig.suptitle(r"Low-Latitude Radiative Transfer Benchmark ($20^\circ$S, March 2007)", fontsize=12.0)
     out = ROOT / "figures" / "06_band_radiation_validation.png"
-    fig.savefig(out, dpi=200, facecolor="white")
+    fig.savefig(out, dpi=300, facecolor="white")
+    plt.close(fig)
     print(f"\nSaved {out}")
     print("\nOVERALL:", "PASS" if all_pass else "DOES NOT MEET ALL PRE-SET CRITERIA")
 
