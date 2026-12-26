@@ -213,9 +213,10 @@ def profile_on_layers(p_mid: np.ndarray, p_data: np.ndarray, q_data: np.ndarray)
 # ---------------------------------------------------------------------------
 def _bin_optical_depth(
     atm: Atmosphere, T: np.ndarray, nu_lo: float, nu_hi: float,
-    wing_cm: float, tau_min: float,
+    wing_cm: float, tau_min: float, width_scale: dict | None = None,
 ) -> np.ndarray | None:
-    """Vertical gas optical depth per layer on a fine grid, or None if no lines matter."""
+    """Vertical gas optical depth per layer on a fine grid, or None if no lines matter.
+    width_scale (optional) multiplies the Lorentz width of the named gases, e.g. {"C4H2": 0.5}; default leaves it unchanged."""
     n_layers = len(T)
     molecules_cm2 = atm.mass_per_area / MU_AIR * N_AVOGADRO * 1e-4
     p_atm = atm.p_mid / 1013.25
@@ -235,6 +236,8 @@ def _bin_optical_depth(
         doppler = (sub["nu"][None, :] / 2.99792458e8
                    * np.sqrt(K_BOLTZ * T[:, None] / (iso.molar_mass * 1e-3 / N_AVOGADRO)))
         lorentz = sub["gamma"] * p_atm[:, None] * (T_HITRAN / T[:, None]) ** sub["n"]
+        if width_scale and iso.gas in width_scale:
+            lorentz = lorentz * width_scale[iso.gas]
         SN = S * column[:, None]
         # Approximate peak optical depth of each line, summed over the column. This
         # can underestimate the true Voigt peak by up to ~2x, so keep tau_min small.
@@ -389,7 +392,8 @@ class Column:
 
 def _bin_transmission(args) -> list[np.ndarray | None]:
     """Transmission matrices for one spectral bin, one per haze case (None if transparent)."""
-    atm, T, lo, hi, tau_hazes, wing_cm, tau_min, n_angles = args
+    atm, T, lo, hi, tau_hazes, wing_cm, tau_min, n_angles = args[:8]
+    width_scale = args[8] if len(args) > 8 else None
     n_edges = len(T) + 1
 
     # Far-IR Doppler widths need millions of points per bin. Transmission
@@ -399,7 +403,7 @@ def _bin_transmission(args) -> list[np.ndarray | None]:
     Tms = [np.zeros((n_edges, n_edges)) for _ in tau_hazes]
     opaque = [bool(np.any(th > 0)) for th in tau_hazes]
     for a, z in zip(sub_edges[:-1], sub_edges[1:]):
-        gas = _bin_optical_depth(atm, T, a, z, wing_cm, tau_min)
+        gas = _bin_optical_depth(atm, T, a, z, wing_cm, tau_min, width_scale)
         for c, th in enumerate(tau_hazes):
             if gas is None:
                 dtau = th[:, None]
@@ -422,6 +426,7 @@ def build_columns(
     n_angles: int = 4,
     verbose: bool = False,
     workers: int = 1,
+    width_scale: dict | None = None,
 ) -> list[Column]:
     """
     Build one exchange matrix per haze case (each as in Atmosphere.haze_k_cm),
@@ -445,7 +450,7 @@ def build_columns(
         k = haze if haze.ndim == 1 else haze[:, b]
         return k * np.abs(np.diff(atm.z_edges_km)) * 1e5
 
-    jobs = [(atm, T, lo, hi, [tau_haze(h, b) for h in hazes], wing_cm, tau_min, n_angles)
+    jobs = [(atm, T, lo, hi, [tau_haze(h, b) for h in hazes], wing_cm, tau_min, n_angles, width_scale)
             for b, (lo, hi) in enumerate(bins)]
 
     results: list = [None] * len(jobs)
