@@ -19,6 +19,16 @@ _orig_get = s4.get
 
 
 def get5(case):
+    if case.startswith("C15cold"):
+        # C15 composition, start dT colder above 1 mbar (tapering to 0 at 10 mbar, linear in log p), same 1 mbar altitude anchor as the 86S composite
+        dT = float(case[len("C15cold"):])
+        atm, T0 = get5("C15")[:2]
+        lp = np.log10(atm.p_mid)
+        w = np.where(atm.p_mid <= 1.0, 1.0, np.clip(1.0 - lp, 0.0, 1.0))
+        T = T0 - dT * w
+        z1 = float(np.interp(0.0, np.log10(atm.p_edges_mbar), atm.z_edges_km))
+        z = br.hydrostatic_altitude(atm.p_edges_mbar, T, anchor_p_mbar=1.0, anchor_z_km=z1)
+        return br.Atmosphere(atm.p_edges_mbar, z, atm.vmr), T, HERE / "data" / f"step5_columns_{case}.pkl"
     if case == "C15":
         # measured composition: Mathe 2020 Mar 2015 (Ls66, 81S) profiles of HCN, C2H2, C2H6 in the Feb 2012 column, from day 0
         import step3_build as s3
