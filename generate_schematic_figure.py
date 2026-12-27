@@ -13,8 +13,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
+import matplotlib.patheffects as pe
 from matplotlib.patches import FancyArrowPatch
 import numpy as np
+
+WHITE_HALO = [pe.withStroke(linewidth=3.0, foreground="white", alpha=0.95)]
 
 import cloud_onset as co
 import convergence_repeat as cr
@@ -138,14 +141,15 @@ def draw_panel_a(ax, landmarks, pal):
                 color="#111111", fontweight="bold" if p_val == 0.055 else "normal")
 
     # Outgoing thermal-IR arrows to space
+    dark_red, dark_teal = "#8b1e2d", "#0f5c52"
     for dx in (0.65, 1.475, 2.30):
         ax.add_patch(FancyArrowPatch((x0 + dx, y_top + 0.06), (x0 + dx, y_top + 0.98),
                                      arrowstyle="-|>", mutation_scale=12, lw=1.4,
-                                     color=pal["alert"], zorder=6))
+                                     color=dark_red, zorder=6))
     ax.text(x0 + w / 2, y_top + 1.24, "Outgoing thermal IR to space", ha="center", va="bottom",
-            fontsize=9.2, fontweight="bold", color=pal["alert"])
+            fontsize=9.2, fontweight="bold", color=dark_red)
     ax.text(x0 + w / 2, y_top + 0.98, r"$10\text{–}1510\ \mathrm{cm}^{-1}$ ($75 \times 20\ \mathrm{cm}^{-1}$ bins)",
-            ha="center", va="bottom", fontsize=8.0, color="#333333")
+            ha="center", va="bottom", fontsize=8.0, color="#222222")
 
     # Internal layer-to-layer IR exchange arrows
     for y_a, y_b in [(p_to_y(0.40), y_300 - 0.34), (y_300 + 0.34, p_to_y(0.004))]:
@@ -161,7 +165,7 @@ def draw_panel_a(ax, landmarks, pal):
          "• Insolation = 0 (300 km remained sunlit)\n"
          "• Subsidence = 0 (no adiabatic warming)\n"
          r"• Fixed Feb 2012 profiles ($81.5^\circ$S / $78.5^\circ$S)"),
-        (5.45, pal["secondary"], "Line-by-Line Opacity (HITRAN)",
+        (5.45, dark_teal, "Line-by-Line Opacity (HITRAN)",
          r"• 4 baseline: $\mathrm{CH_4,\ C_2H_2,\ C_2H_6,\ HCN}$" + "\n"
          r"• 4 minor: $\mathrm{CO_2,\ C_2H_4,\ C_4H_2,\ HC_3N}$" + "\n"
          r"• Polar haze calibrated to Teanby (2017)" + "\n"
@@ -219,12 +223,14 @@ def draw_panel_b(ax, days, curves, gas_label, tsat_band, gap49, gap90, pal):
     ax.text(50.8, T_min[i49] - 4.5, f"Day 49 gap:\n{gap49[0]:.0f}–{gap49[1]:.0f} K",
             ha="left", va="top", fontsize=8.5, fontweight="bold", color=pal["ink"])
 
-    # Day 90 shortfall arrow & plain text
+    # Day 90 shortfall arrow & high-contrast dark crimson text with subtle white halo
+    dark_red = "#991b1b"
     ax.annotate("", xy=(88.0, tsat_band[1]), xytext=(88.0, T_min[-1]),
-                arrowprops=dict(arrowstyle="<->", color=pal["alert"], lw=1.5))
+                arrowprops=dict(arrowstyle="<->", color=dark_red, lw=1.5))
     ax.text(86.2, 0.5 * (tsat_band[1] + T_min[-1]),
             f"Still {gap90[0]:.0f}–{gap90[1]:.0f} K\ntoo warm\n(Day 90)",
-            ha="right", va="center", fontsize=8.8, fontweight="bold", color=pal["alert"])
+            ha="right", va="center", fontsize=8.8, fontweight="bold", color=dark_red,
+            path_effects=WHITE_HALO, zorder=8)
 
     ax.scatter([0], [T_mid[0]], color="#111111", s=28, zorder=6)
     ax.text(2.2, T_mid[0] + 1.0, f"Start: {T_mid[0]:.1f} K (19 Feb 2012)",

@@ -16,6 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.patheffects as pe
 from matplotlib.colors import TwoSlopeNorm
 
 import plot_style as ps
@@ -28,6 +29,8 @@ from titan_RT import (
 
 OUT_DIR = Path(__file__).resolve().parent / "figures"
 OUT_DIR.mkdir(exist_ok=True)
+WHITE_HALO = [pe.withStroke(linewidth=2.8, foreground="white", alpha=0.92)]
+DARK_PLATE = dict(boxstyle="square,pad=0.28", fc="#160f29", ec="none", alpha=0.68)
 
 
 # ---------------------------------------------------------------------------
@@ -86,7 +89,8 @@ def make_fig1_greenhouse_regime(pal: dict[str, str]) -> Path:
         xytext=(5.55, 0.72),
         color="white",
         fontsize=9.0,
-        arrowprops=dict(arrowstyle="->", color="white", lw=1.1),
+        bbox=DARK_PLATE,
+        arrowprops=dict(arrowstyle="->", color="white", lw=1.2),
         zorder=9,
     )
 
@@ -102,20 +106,21 @@ def make_fig1_greenhouse_regime(pal: dict[str, str]) -> Path:
         zorder=7,
     )
     ax.text(
-        params_nom.tau0 + 0.18, 0.27,
+        params_nom.tau0 + 0.22, 0.27,
         rf"$f_1 \to 0$ (fixed $A, \tau_0$)" + "\n"
         + rf"$\Delta T_{{\mathrm{{surf}}}} = +{T_nohaze - T_nom:.1f}\,\mathrm{{K}}$" + "\n"
         + rf"($T_{{\mathrm{{surf}}}} = {T_nohaze:.1f}\,\mathrm{{K}}$)",
         color="white",
         fontsize=8.8,
+        bbox=DARK_PLATE,
         zorder=9,
     )
 
-    # Plain regime labels (no boxes)
+    # Plain regime labels (clean dark plate on dark contours, crisp ink on bright region)
     ax.text(
-        0.65, 0.56,
+        0.68, 0.56,
         "Net anti-greenhouse\n" + r"($T_{\mathrm{surf}} < T_{\mathrm{eff}}$)",
-        color="#E0F2FE", fontsize=9.0, style="italic",
+        color="#E0F2FE", fontsize=9.0, style="italic", bbox=DARK_PLATE, zorder=9,
     )
     ax.text(
         8.75, 0.05,
@@ -228,8 +233,8 @@ def make_fig2_energy_budget(pal: dict[str, str]) -> Path:
         rf"Radiative–convective boundary" + "\n"
         + rf"$p_{{\mathrm{{rc}}}} = {p_rc:.2f}$ bar ($z \approx {z_rc:.1f}$ km)",
         xy=(1.45, p_rc), xytext=(2.68, 0.20),
-        fontsize=8.8, color=pal["accent"],
-        arrowprops=dict(arrowstyle="->", color=pal["accent"], lw=1.0),
+        fontsize=8.8, color="#6b1d5e", path_effects=WHITE_HALO,
+        arrowprops=dict(arrowstyle="->", color="#6b1d5e", lw=1.1),
     )
 
     ax2.set_yscale("log")
@@ -393,6 +398,8 @@ def make_fig4_optical_depth_and_weights(pal: dict[str, str]) -> Path:
     fig.get_layout_engine().set(w_pad=0.20)
 
     c_sw1, c_ir, c_sw2 = pal["alert"], pal["primary"], pal["secondary"]
+    # Darkened high-contrast text inks matched to each curve hue
+    t_sw1, t_ir, t_sw2 = "#8b1e2d", "#1d145c", "#0f5c52"
 
     # --- Panel (a): Effective Optical Depth ---
     ax1.plot(tau_sw1, p, color=c_sw1, lw=2.0, label=r"Upper-haze SW ($k_1 \tau,\ k_1 = 120$)")
@@ -403,16 +410,16 @@ def make_fig4_optical_depth_and_weights(pal: dict[str, str]) -> Path:
     ax1.text(1.25, 2.2e-4, r"$\tau_{\mathrm{eff}} = 1$", fontsize=9.0, color="#111111")
 
     pts = [
-        (p_sw1_1, c_sw1, f"Haze SW\n({p_sw1_1*1e3:.1f} mbar, {z_sw1_1:.0f} km)", (14.0, 2.2e-3)),
-        (p_ir_1, c_ir, f"IR photosphere\n({p_ir_1:.2f} bar, {z_ir_1:.0f} km)", (16.0, 0.095)),
-        (p_sw2_1, c_sw2, f"Deep SW\n({p_sw2_1:.2f} bar, {z_sw2_1:.0f} km)", (16.0, 0.72)),
+        (p_sw1_1, c_sw1, t_sw1, f"Haze SW\n({p_sw1_1*1e3:.1f} mbar, {z_sw1_1:.0f} km)", (14.0, 2.2e-3)),
+        (p_ir_1, c_ir, t_ir, f"IR photosphere\n({p_ir_1:.2f} bar, {z_ir_1:.0f} km)", (16.0, 0.095)),
+        (p_sw2_1, c_sw2, t_sw2, f"Deep SW\n({p_sw2_1:.2f} bar, {z_sw2_1:.0f} km)", (16.0, 0.72)),
     ]
-    for p_pt, col, txt, xy_txt in pts:
+    for p_pt, col, tcol, txt, xy_txt in pts:
         ax1.scatter([1.0], [p_pt], s=48, color=col, edgecolor="#111111", lw=0.8, zorder=7)
         ax1.annotate(
             txt, xy=(1.0, p_pt), xytext=xy_txt,
-            fontsize=8.4, color=col,
-            arrowprops=dict(arrowstyle="->", color=col, lw=1.0),
+            fontsize=8.6, color=tcol, path_effects=WHITE_HALO,
+            arrowprops=dict(arrowstyle="->", color=tcol, lw=1.1),
             zorder=8,
         )
 
@@ -439,9 +446,12 @@ def make_fig4_optical_depth_and_weights(pal: dict[str, str]) -> Path:
     ax2.axhline(p_ir_1, color=c_ir, ls=":", lw=0.9, alpha=0.75)
     ax2.axhline(p_sw2_1, color=c_sw2, ls=":", lw=0.9, alpha=0.75)
 
-    ax2.text(0.46, 1.4e-3, f"Stratospheric solar\nheating (~{z_sw1_1:.0f} km)", fontsize=8.4, color=c_sw1)
-    ax2.text(0.44, 0.085, f"Thermal-IR emission\nto space (~{z_ir_1:.0f} km)", fontsize=8.4, color=c_ir)
-    ax2.text(0.05, 0.62, "Near-surface\nsolar heating", fontsize=8.4, color=c_sw2)
+    ax2.text(0.46, 1.4e-3, f"Stratospheric solar\nheating (~{z_sw1_1:.0f} km)",
+             fontsize=8.6, color=t_sw1, path_effects=WHITE_HALO, zorder=8)
+    ax2.text(0.44, 0.085, f"Thermal-IR emission\nto space (~{z_ir_1:.0f} km)",
+             fontsize=8.6, color=t_ir, path_effects=WHITE_HALO, zorder=8)
+    ax2.text(0.05, 0.62, "Near-surface\nsolar heating",
+             fontsize=8.6, color=t_sw2, path_effects=WHITE_HALO, zorder=8)
 
     ax2.set_yscale("log")
     ax2.set_ylim(params.p0_bar * 1.15, 1e-4)
