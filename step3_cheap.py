@@ -83,4 +83,5 @@ for i, nm in zip(ALLOWED, NAMES):
         w = lambda gap: gap / (d * DAY) / Gam * 1e6 if Gam > 0 else float("nan")   # K -> mm/s ( (K/s)/(K/km) = km/s; x1e6 = mm/s )
         print(f"{nm:30s}{d:4d}{gh:8.1f}/{gy:5.1f}{dTdz:9.2f}{gcp:7.2f}{w(gh):14.1f}/{w(gy):5.1f}")
         out[f"t3 {nm} day {d}"] = dict(gap_hudson=gh, gap_yu=gy, dTdz=float(dTdz), g_cp=float(gcp), w_mm_s_hudson=w(gh), w_mm_s_yu=w(gy))
+dp.HERE.joinpath("notes").mkdir(exist_ok=True)
 dp.HERE.joinpath("notes", "step3_cheap.json").write_text(json.dumps(out, indent=1))

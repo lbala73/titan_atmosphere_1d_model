@@ -23,6 +23,7 @@ import validate_band_radiation as val
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "notes" / "step5_map.json"   # headline = fixed-pressure readout
+OUT.parent.mkdir(exist_ok=True)
 DAY, DT = 86400.0, 0.25
 C_GRID = [0.0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6]          # K/day (larger sinks drive the run to NaN and are 15x the observed limit anyway)
 READ = {"day 49": 49.0, "day 90": 90.0}

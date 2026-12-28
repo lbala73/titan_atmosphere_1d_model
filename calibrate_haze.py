@@ -56,6 +56,7 @@ def main() -> None:
         results[key] = {label(c): [float(x) for x in np.exp(np.interp(
             np.log(v.LEVELS), np.log(p), np.log(np.clip(-col.heating_rate(T) * v.DAY, 1e-9, None))))]
             for c, col in zip(CASES, cols)}
+        OUT.parent.mkdir(exist_ok=True)           # a fresh clone has no notes/ (it is git-ignored)
         OUT.write_text(json.dumps(results, indent=1))
 
     print("\nmodel / Teanby (K/day ratio) at 0.01, 0.1, 1 mbar; * = within the marks at that level")

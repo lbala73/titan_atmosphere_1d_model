@@ -34,4 +34,5 @@ for c, col in zip(dp.CASES, cols):
         h, y = float(co.saturation_temperature(p300, q)), float(co.saturation_temperature(p300, q, "yu2023"))
         out[f"{dp.label(c)} day {day}"] = dict(T300=float(T300), p300=float(p300), Tsat_hudson=h, Tsat_yu=y)
         print(f"{dp.label(c) + ' (' + c[3] + ')':46s}{day:5d}{T300:10.1f}{h:7.1f}/{y:5.1f}{T300 - h:9.1f}/{T300 - y:5.1f}")
+(Path(__file__).resolve().parent / "notes").mkdir(exist_ok=True)
 (Path(__file__).resolve().parent / "notes" / "cooling_x15.json").write_text(json.dumps(out, indent=1))

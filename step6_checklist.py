@@ -40,16 +40,18 @@ g = lambda d, k: min(d[k]["gap_hudson"], d[k]["gap_yu"])
 out.append("\n## 3. What Steps 4-5 say it takes (radiation-only column, start 169.5 K at 300 km, 4 gases, smallest curve, range over the four allowed hazes)\n")
 out.append("| composition | gap day 49 (K) | gap day 90 (K) | extra cooling needed, day 49 (K/day) | extra cooling needed, day 90 (K/day) |\n|---|---|---|---|---|")
 def rng(vals):
-    vals = [v for v in vals if v is not None]
-    return "none needed" if not vals or max(vals) <= 0.005 else f"{min(vals):.2f}-{max(vals):.2f}"
+    """Range of the extra cooling needed (K/day). None = the case did not close within the grid (top 1.6 K/day), so never drop it silently."""
+    if any(v is None for v in vals):
+        return "more than 1.6 in at least one case"
+    return "none needed" if max(vals) <= 0.005 else f"{min(vals):.2f}-{max(vals):.2f}"
 for name, key, src in (("Feb 2012 gases (observed)", "base4", base), ("HCN x36 alone (B36)", "B36", res["B36"]),
-                       ("measured Mar 2015 gases (C15)", "C15", res["C15"]), ("HCN x300 alone (B300)", "B300", res["B300"]),
+                       ("2015 HCN, C2H2, C2H6 only (C15)", "C15", res["C15"]), ("HCN x300 alone (B300)", "B300", res["B300"]),
                        ("all three gases x30 (A30)", "A30", res["A30"]), ("all three gases x100 (A100)", "A100", res["A100"])):
     gp = [(g(src, h + " day 49"), g(src, h + " day 90")) for h in hz]
     cn = [R[key][h][rd]["c_needed"] for h in hz for rd in ("day 49",)], [R[key][h][rd]["c_needed"] for h in hz for rd in ("day 90",)]
     out.append(f"| {name} | {min(x[0] for x in gp):.0f} to {max(x[0] for x in gp):.0f} | {min(x[1] for x in gp):.0f} to {max(x[1] for x in gp):.0f} | {rng(cn[0])} | {rng(cn[1])} |")
 cc = res["C15cold30"]
-out.append(f"| measured 2015 gases, start 30 K colder (C15cold30) | {min(g(cc, h+' day 49') for h in hz):.1f} to {max(g(cc, h+' day 49') for h in hz):.1f} | "
+out.append(f"| 2015 HCN, C2H2, C2H6 only, start 30 K colder (C15cold30) | {min(g(cc, h+' day 49') for h in hz):.1f} to {max(g(cc, h+' day 49') for h in hz):.1f} | "
            f"{min(g(cc, h+' day 90') for h in hz):.1f} to {max(g(cc, h+' day 90') for h in hz):.1f} | (not mapped) | (not mapped) |")
 out.append("\nReference scale: Teanby et al. 2017 neglect temperature changes below 0.1 K/day in their budget. Closing the gap by gas enrichment alone needs C2H2 and C2H6 to grow by tens to hundreds of times (Series A), far above the observed x2.7 and x0.9 (Feb 2012 to Mar 2015 at 0.04 mbar).\n")
 

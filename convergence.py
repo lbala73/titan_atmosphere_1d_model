@@ -31,6 +31,7 @@ import validate_band_radiation as val
 DAY = 86400.0
 N_DAYS = 90
 RESULTS = Path(__file__).resolve().parent / "notes" / "step2_results.json"
+RESULTS.parent.mkdir(exist_ok=True)
 LIMITS = {"layers 80": 2.0, "bottom 100 mbar": 2.0, "top 1e-4 mbar": 2.0, "dt halved": 0.5,
           "rebuilt opacity": 2.0, "bins 10 cm-1": 2.0, "angles 8": 1.0}
 B = 2.0                                      # far-IR haze roll-off, the plan's primary case

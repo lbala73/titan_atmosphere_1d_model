@@ -32,6 +32,7 @@ import validate_band_radiation as val
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "notes" / "step4_results.json"
+OUT.parent.mkdir(exist_ok=True)
 DAY, DT, WORKERS = 86400.0, 0.25, 6
 CASES = dp.CASES                                   # the same five haze cases as the darkness preview
 READ_DAYS = {"day 49": 49.0, "day 90": 90.0, "day 49 x1.5": 73.5, "day 90 x1.5": 135.0}

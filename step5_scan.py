@@ -15,6 +15,7 @@ import step4_run as s4
 
 HERE = Path(__file__).resolve().parent
 s4.OUT = HERE / "notes" / "step5_results.json"
+s4.OUT.parent.mkdir(exist_ok=True)
 _orig_get = s4.get
 
 

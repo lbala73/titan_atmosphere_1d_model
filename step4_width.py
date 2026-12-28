@@ -28,6 +28,7 @@ import validate_band_radiation as val
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "notes" / "step4_width.json"
+OUT.parent.mkdir(exist_ok=True)
 WORKERS, DAY, DT = 6, 86400.0, 0.25
 READ = {"day 49": 49.0, "day 90": 90.0, "day 49 x1.5": 73.5, "day 90 x1.5": 135.0}
 TAU_KEEP = 1e-2            # rebuild bins holding a C4H2/HC3N line with peak optical depth > 0.01; thinner lines do not depend on width (19 of 75 bins)

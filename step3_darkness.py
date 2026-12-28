@@ -28,4 +28,5 @@ for c, col in zip(dp.CASES, cols):
         res[k] = dict(T300=float(T300), p300=float(p300), q_hcn=q, Tsat_hudson=h, Tsat_yu=y)
         t4 = old[k]["T300"]
         print(f"{dp.label(c):32s}{day:4d}{t4:11.1f}{T300:11.1f}{T300 - t4:8.1f}{T300 - h:15.1f}/{T300 - y:5.1f}")
+(dp.HERE / "notes").mkdir(exist_ok=True)
 (dp.HERE / "notes" / "step3_darkness.json").write_text(json.dumps(res, indent=1))

@@ -110,6 +110,7 @@ def main():
     r = m / TEANBY
     ok = all(1 / 1.5 <= r[i] <= 1.5 for i in (1, 2))
     print(f"\nprimary: ratio {r[1]:.2f} at 0.1 mbar, {r[2]:.2f} at 1 mbar -> STEP 1b {'PASS' if ok else 'FAIL'} ({NGAS} gases)")
+    (HERE / "notes").mkdir(exist_ok=True)
     json.dump(dict(ngas=NGAS, levels=LEVELS.tolist(), teanby=TEANBY.tolist(), cooling=res, ratio_primary=r.tolist(), passed=bool(ok)),
               open(HERE / "notes" / f"step1b_{TAG}gas.json", "w"), indent=1)
     print(f"finished in {(time.time() - t0) / 60:.0f} min")

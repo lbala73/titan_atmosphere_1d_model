@@ -13,10 +13,11 @@ radiative relaxation times and time integration are cheap linear algebra.
     t, T_t = col.integrate(T, t_end=..., dt=...)
 
 What is included
-    CH4 (+13CH4, CH3D), C2H6, C2H2, HCN (+ isotopologues); Voigt line shapes;
-    an optional user-supplied grey or spectral haze absorption.
+    CH4 (+13CH4, CH3D), C2H6, C2H2, HCN, CO2, C2H4, C4H2, HC3N (+ isotopologues);
+    Voigt line shapes (C4H2 and HC3N use default line widths); an optional
+    user-supplied grey or spectral haze absorption.
 What is not included
-    CIA, gases without HITRAN line lists or not listed above (C3H4, C4H2, HC3N,
+    CIA, gases without HITRAN line lists or not listed above (C3H4 propyne, C3H8,
     C6H6, ...), scattering, solar heating, and non-LTE effects (so results above
     roughly the 0.01-mbar level should not be trusted).
 Approximations
@@ -26,7 +27,7 @@ Approximations
     integrate_with_rebuild(). The temperature of the lower boundary is fixed, so
     for long runs put it well below the levels of interest.
 
-At the winter pole the omitted gases (C3H4, C4H2, HC3N, ...) are strongly enriched,
+At the winter pole the omitted gases (C3H4, C3H8, C6H6, ...) are strongly enriched,
 so cooling rates from this module do not include their contribution.
 
 Units: pressure in mbar (as in polar_profiles.py; note titan_RT.py uses bar),

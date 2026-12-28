@@ -56,6 +56,7 @@ def main() -> None:
             results[f"{label(c)} day {day}"] = dict(T300=float(T300), p300=float(p300), q_hcn=q, Tsat_hudson=h, Tsat_yu=y)
             print(f"{label(c) + ' (' + c[3] + ')':46s}{day:4d}{T300:8.1f}{p300:8.4f}{q:9.1e}{h:7.1f}/{y:5.1f}"
                   f"{T300 - h:9.1f}/{T300 - y:5.1f}")
+    OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(results, indent=1))
     print(f"finished in {(time.time() - t0) / 60:.0f} min")
 

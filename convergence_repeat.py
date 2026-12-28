@@ -30,6 +30,7 @@ from convergence import DAY, N_DAYS, build, feb_atmosphere, outcome, run_frozen,
 CONDENSE_BELOW_MBAR = 30.0       # gases below this pressure are condensed out (1e-12), as in validate_band_radiation.py
 FIRST = cv.RESULTS
 RESULTS = Path(__file__).resolve().parent / "notes" / "step2_repeat_results.json"
+RESULTS.parent.mkdir(exist_ok=True)
 CACHE = Path(__file__).resolve().parent / "data" / "step2_repeat_baseline.pkl"
 LIMITS = {"layers 100": 2.0, "top 1e-4 mbar": 2.0, "dt halved": 0.5, "rebuilt opacity": 2.0,
           "bins 10 cm-1": 2.0, "angles 8": 1.0, "bottom 300 mbar": 2.0}
