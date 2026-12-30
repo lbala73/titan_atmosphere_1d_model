@@ -42,11 +42,13 @@ def say(msg):
 
 
 def gap_at(atm, T0, T, p_start, q_of):
-    """Smaller-curve gap: geometric 300 km and fixed starting pressure."""
-    sat = lambda p: max(co.saturation_temperature(p, q_of(p)), co.saturation_temperature(p, q_of(p), "yu2023"))   # warmer ice curve = smaller gap
+    """Gaps at geometric 300 km and at the fixed starting pressure. gap_* uses the warmer ice curve (the smaller gap, the verdict rule);
+    gap_*_large uses the colder ice curve. Report the range over both curves, and use the smaller value for the verdict."""
+    ice = lambda p: (co.saturation_temperature(p, q_of(p)), co.saturation_temperature(p, q_of(p), "yu2023"))
     Tg, pg = hc.at_300_km(atm, T)
     Tf = float(np.interp(np.log(p_start), np.log(atm.p_mid), T))
-    return dict(T300=float(Tg), gap_geometric=float(Tg - sat(pg)), T_fixed=Tf, gap_fixed=float(Tf - sat(p_start)))
+    return dict(T300=float(Tg), gap_geometric=float(Tg - max(ice(pg))), gap_geometric_large=float(Tg - min(ice(pg))),
+                T_fixed=Tf, gap_fixed=float(Tf - max(ice(p_start))), gap_fixed_large=float(Tf - min(ice(p_start))))
 
 
 def main(cases):
@@ -83,6 +85,14 @@ def main(cases):
             for h, e in d.items():
                 for rd in READ:
                     print(f"{h:34s}{rd:>9s}" + "".join(f"{e[f'x{N} {rd}'][key]:8.1f}" for N in FACTORS))
+    print("\nrange over both ice curves and the four hazes (K, geometric 300 km): smallest gap (warmer curve) to largest gap (colder curve)")
+    for case, d in res.items():
+        print(f"-- {case}")
+        for N in FACTORS:
+            for rd in READ:
+                lo = min(e[f"x{N} {rd}"]["gap_geometric"] for e in d.values())
+                hi = max(e[f"x{N} {rd}"]["gap_geometric_large"] for e in d.values())
+                print(f"   x{N:<5} {rd}: {lo:6.1f} to {hi:6.1f}")
     print("\ncooling rate at the start (K/day)")
     for case, d in res.items():
         for h, e in d.items():

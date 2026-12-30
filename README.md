@@ -25,11 +25,13 @@ In a 3D global climate model, winds, adiabatic subsidence warming, gas advection
 
 Sunlight and polar subsidence both *warm* this level, so a column with zero insolation and zero subsidence omits two heating terms. **It is therefore a cold-leaning test of what infrared emission alone can do, not a proof.** Its limits, stated up front:
 - The omitted heating is not small: a rough solar-heating estimate at 0.055 mbar is comparable to the radiative cooling itself (unvalidated), so every "extra cooling needed" number below is a lower bound ("at least").
-- The model **cools more slowly than published rates** in two benchmarks (see *Model Verification*): 0.57× Teanby et al. at 0.1 mbar for the March 2015 state, and below the Bézard et al. floor at 5 mbar for linear haze. A `×1.75–2.4` cooling stress test (`step5_stress.py`) is reported in the table below.
-- C₃H₄ (propyne), C₃H₈ and C₆H₆ are not included; Teanby et al. (2017) name C₃H₄, C₄H₂ and HC₃N as the main coolers of the enriched 2015–16 vortex.
+- The model **cools more slowly than published rates** in two benchmarks (see *Model Verification*): 0.57× Teanby et al. at 0.1 mbar for the March 2015 state, and below the Bézard et al. floor at 5 mbar for linear haze. A `×1.75–2.4` cooling stress test (`step5_stress.py`) is reported in the table below; those factors come from the cold 2015 state and are a worst case for a warm start.
+- C₃H₄ (propyne), C₃H₈ and C₆H₆ are not included. Teanby et al. (2017) name C₃H₄, C₄H₂ and HC₃N as the main coolers **at 0.01 mbar** (about 380 km); at 0.1 mbar their Table 1 gives only about +10% (0.50 to 0.55 K/day) for 2015 against 2011 gases. Mathé et al. (2020) retrieve C₃H₄ only above 353 km (7.3 × 10⁻⁸ there in March 2015). *If* the 300 km amount is no larger, an optically thin estimate from the ν₉ band strength (Blanquet et al. 1992) gives at most about 0.02–0.06 K/day, against the 0.24–0.41 K/day that `C15` needs. So C₃H₄ is not a main reason for doubt at 300 km, and it cannot explain the 0.1 mbar benchmark miss either (the amount at 300 km is unmeasured, so this is a bound, not a result). Teanby's doubling at 0.01 mbar is not reproduced here: the start cooling at 0.01 mbar is 0.61 K/day for the February gases and 0.58 K/day for `C15` (linear ×1 haze). That does not affect 300 km.
+- Some gas amounts near 300 km are upper limits used as values: HC₃N and C₂H₄ (2σ limits in the March 2015 profiles) and C₄H₂ (retrieved only down to 388 km, held constant below). This adds cooling, so it favours closing the gap.
+- The ice temperature is for pure HCN. Co-condensation with other species, or nucleation on benzene (de Batz de Trenquelléon et al. 2025), would let HCN freeze at warmer temperatures; that is not tested here.
 - Starting temperature (81.5°S) and gases (78.5°S) come from different latitudes, and the 2012 vortex edge is not known.
 
-The supported statement is: **starting from the 19 February 2012 profile near 80°S, clear-sky infrared cooling by the gases included here does not reach HCN saturation at 300 km within 90 days.** The wider claim that radiation is ruled out under any realistic sunlight or subsidence is *not* supported.
+The supported statement is: **starting from the 19 February 2012 profile near 80°S, clear-sky infrared cooling by the gases included here does not reach HCN saturation at 300 km within 90 days.** Continued to 1,500 days with the same fixed opacity, every case does reach it, but only after about 170 to 1,100 days (see *How long would radiation alone take?* below), which is 2 to 10 times too slow. The wider claim that radiation is ruled out under any realistic sunlight or subsidence is *not* supported.
 
 ---
 
@@ -39,6 +41,8 @@ The supported statement is: **starting from the 19 February 2012 profile near 80
 
 Every test below starts from the 19 February 2012 Cassini/CIRS profile (169.5 K at 300 km, 100 mbar cold tropopause floor, trace gases condensed below 30 mbar, hydrostatic *z*(*p*, *t*) contraction tracked) with **zero insolation and zero subsidence**, evaluated against each run's own equilibrium HCN saturation temperature (Hudson 2023 / Yu 2023):
 
+*Gaps are in K, from the smallest gap (warmer ice curve, the verdict rule) to the largest gap (colder ice curve) over the four tuned hazes; every row uses both ice curves (Hudson 2023 and Yu 2023). The verdict rests on the lower end.*
+
 | Radiative Lever Tested | Too warm at Day 49 (8 Apr, earliest possible detection) | Too warm at Day 90 (19 May) | Physical Takeaway |
 | :--- | :---: | :---: | :--- |
 | **Fading sunlight alone** (`hindcast.py`, Scenario C; *exploratory*) | — | Cools ≤ 6.5 K total | Early version: **10 mbar floor and gases not condensed**, i.e. not the final 100 mbar setup (the 10 mbar floor caused a −5.4 K bias in the darkness run). Geometrically sunlit, but light crosses a long haze path (35% mean transmission for τ = 0.1 above 200 km, 6% for 0.5). Not rerun. |
@@ -46,11 +50,22 @@ Every test below starts from the 19 February 2012 Cassini/CIRS profile (169.5 K 
 | **8 gases (+ CO₂, C₂H₄, C₄H₂, HC₃N at 2015 high/UL)** (`step3_darkness.py`) | **30–41 K** | **21–34 K** | Four minor coolers add only **1.4–2.6 K**; shortfall holds across 250–325 km and `×1.5` cooling (`14–29 K` at day 90). |
 | **HCN enrichment alone, up to ×300** (`step5_scan.py`, `B36`–`B300`) | **13–31 K** | **4–24 K** | HCN raises the frost point by ~10–15 K but adds almost no cooling; fails even at ×300. |
 | **Uniform enrichment of HCN + C₂H₂ + C₂H₆** (`step5_scan.py`, Series A) | Closes at **×100–300** | Closes at **×44–85** | **Unphysical:** Cassini observed polar C₂H₂ growing only ~×2.7 and C₂H₆ ~×0.9–1.9 (not ×45–300). |
-| **2015 HCN, C₂H₂ and C₂H₆ only (`C15`)** from day 0, other gases at February values (`step5_scan.py`; Mathé et al. 2020, Ls 66) | **19–27 K** | **10–20 K** | Realistic polar enrichment cuts the gap mainly via the +11 K frost-point shift (only 2–4 K extra cooling); still needs **at least 0.24–0.41 K/day** extra cooling at day 90 (**0.66–0.84 K/day** at day 49). **C₃H₄ is missing and the model under-cools the 2015 benchmark (see next row), so this is not established for the real 2015 atmosphere.** |
-| **Cooling stress test** (`step5_stress.py`; cooling ×1.75 = 1/0.57, ×2.4 = 1/0.42) | Feb 2012 gases: **18–30 K** (×2.4). `C15`: **6–17 K** (×2.4) | Feb 2012 gases: **7–22 K** (×2.4). `C15`: **−4 to +8 K** (×2.4), **−1 to +11 K** (×2.0), **+1 to +13 K** (×1.75) | Feb 2012 gases stay too warm at every factor. `C15` closes at day 90 only for the thickest haze (`linear ×1`) and only at ×2.0 or more; at day 49 it never closes. The 2015-gas result is therefore sensitive to the model's cooling deficit. |
-| **`C15` at 200 km** (`step6_200km.py`; exploratory, same haze set) | **13–16 K** | **9–14 K** | 200 km is 3–11 K closer to freezing than 300 km, but pure 1D radiation does not reach saturation there either. |
-| **`C15` + 30 K colder initial vortex core** (`step5_scan.py`) | **0.6–5.8 K** | **−4.5 to +3.4 K** | Within ±3 K of closing at day 90, but requires ~133 K at 300 km on Feb 19 (~36 K colder than retrieved at 81.5°S). A quantification only; a core this cold is not supported by the 300 km observations. |
-| **86°S composite** (`step4_run.py s86`; 4 gases, 10 K colder above 1 mbar, gases ×2) | **22–30 K** | **14.5–24 K** | The most favourable single composition change in the Step 4 set still leaves the layer too warm (8 K at day 90 with cooling ×1.5, thickest haze). |
+| **2015 HCN, C₂H₂ and C₂H₆ only (`C15`)** from day 0, other gases at February values (`step5_scan.py`; Mathé et al. 2020, Ls 66) | **19–29 K** | **10–22 K** | Realistic polar enrichment cuts the gap mainly via the +11 K frost-point shift (only 2–4 K extra cooling); still needs **at least 0.24–0.41 K/day** extra cooling at day 90 (**0.66–0.84 K/day** at day 49). **The model under-cools the 2015 benchmark (see next row), so this is not established for the real 2015 atmosphere; C₃H₄ is not the likely reason at 300 km (see Limits).** |
+| **Cooling stress test** (`step5_stress.py`; cooling ×1.75 = 1/0.57, ×2.4 = 1/0.42; a worst case for a warm start) | Feb 2012 gases: **18–33 K** (×2.4). `C15`: **6–18 K** (×2.4) | Feb 2012 gases: **7–26 K** (×2.4). `C15`: **−4 to +10 K** (×2.4), **−1 to +13 K** (×2.0), **+1 to +14 K** (×1.75) | Feb 2012 gases stay too warm at every factor. `C15` closes at day 90 only for the thickest haze (`linear ×1`) and only at ×2.0 or more; at day 49 it never closes. The 2015-gas result is therefore sensitive to the model's cooling deficit. |
+| **`C15` at 200 km** (`step6_200km.py`; exploratory, same haze set) | **13–17 K** (HCN held at the 233 km value); **21–25 K** (February HCN) | **9–15 K**; **17–23 K** | The Mathé et al. March 2015 HCN profile ends at 0.17 mbar (233 km). The first value holds HCN at 3.4 × 10⁻⁶ down to 200 km, 11 times the February value there, which raises the ice temperature by about 7–8 K and is not measured. With the February HCN, 200 km is about as far from freezing as 300 km. Pure 1D radiation does not reach saturation at either value. |
+| **`C15` + 30 K colder initial vortex core** (`step5_scan.py`) | **0.6–7.6 K** | **−4.5 to +5.3 K** | Within about ±5 K of closing at day 90, but requires ~133 K at 300 km on Feb 19 (~36 K colder than retrieved at 81.5°S). A quantification only. No 2012 profile shows such a core (CIRS, 19 Feb 2012: 167.6–169.9 K at 300 km from 65°S to 80°S), but steep polar gradients were seen later: in March 2015 the temperature at 0.1 mbar was 149.5 K at 78°S (Mathé et al. 2020) and 116 K at 81.3°S (Vinatier et al. 2020), and by then the 0.05 mbar level had sunk to about 250 km. |
+| **86°S composite** (`step4_run.py s86`; 4 gases, 10 K colder above 1 mbar, gases ×2) | **22–33 K** | **14.5–27 K** | The most favourable single composition change in the Step 4 set still leaves the layer too warm (8 K at day 90 with cooling ×1.5, thickest haze). |
+
+### How long would radiation alone take? (`step5_time_to_ice.py`)
+The same cached columns were integrated to 1,500 days (fixed opacity, no sunlight, no vertical motion, gases and haze fixed). Every case reaches HCN saturation at geometric 300 km, but much later than the 49–90 days observed. Days to ice, range over the four tuned hazes:
+
+| Gases | Yu 2023 curve (warmer; verdict rule) | Hudson 2023 curve | Times 90 days (Yu) |
+| :--- | :---: | :---: | :---: |
+| February 2012, 4 gases | 302–922 | 350–1,090 | 3–10 |
+| February 2012 HCN, C₂H₂, C₂H₆ plus CO₂, C₂H₄, C₄H₂, HC₃N at March 2015 values (8 gases) | 276–680 | 318–790 | 3–8 |
+| `C15` (2015 HCN, C₂H₂, C₂H₆) | 169–395 | 189–455 | 2–4 |
+
+These are lower bounds on the time, not forecasts: sunlight and subsidence would slow the cooling, and composition and haze are held fixed for hundreds of days. The opacity check against rebuilding covers 90 days (+0.3 K); an independent audit found +0.7 K for `C15` to 216 days. Radiation from the observed February state is therefore **too slow by about a factor of 2 to 10**, which is the 90-day gap stated as a time. With the model's cooling multiplied by ×2.4, each time shrinks by that factor.
 
 ### Model Verification & Numerical Checks
 - **Low-latitude benchmark (`validate_band_radiation.py`) — one pre-set criterion missed:** Compared with **Bézard et al. (2018)**, with haze, relaxation times agree within the pre-set factor of 1.5 (0.1 mbar: 15.7–16.3 d against the paper's 16.1 d; 5 mbar: 264–281 d against 215 d). The 5 mbar *cooling rate* for linear haze is **3.56 × 10⁻⁷ K/s against a floor of 3.8 × 10⁻⁷ (FAIL)**; flat haze gives 4.1 × 10⁻⁷ (PASS) but, like linear haze, sits below the published 5.7–10 × 10⁻⁷ K/s range. At 0.1 mbar the model sits inside the range. A likely cause is the missing nitrile haze and the missing C₃H₄/C₃H₈ (Bézard's model includes them). The script prints "DOES NOT MEET ALL PRE-SET CRITERIA".
@@ -59,7 +74,7 @@ Every test below starts from the 19 February 2012 Cassini/CIRS profile (169.5 K 
 - **Sensitivity checks (`step4_run.py`, `step4_width.py`, `benzene_ice_check.py`):** `C₄H₂`/`HC₃N` Lorentz line widths shift day-90 *T*(300 km) by **≤ 0.05 K** (Doppler-broadened at 300 km); `±1σ` gas retrieval uncertainties shift the gap by **±1–2 K**; benzene ice is thermodynamically impossible at 169.5 K (and at February's 2 × 10⁻¹⁰ upper limit requires 116–118 K on the Yu 2023 and Hudson 2022 curves, 105 K on the Dubois 2021 curve).
 
 ### Implications for the 2027 Northern Autumn Onset (Step 6)
-At the matched northern autumn season (*L*<sub>s</sub> = 210.6°, mid-October 2027), Saturn's orbital eccentricity provides **+8.7% more sunlight** than in southern autumn (*L*<sub>s</sub> = 30.6°), slightly opposing early cooling. **de Batz de Trenquelléon et al. (2025)** predict the northern cloud around the end of 2027 and say it should be detectable from Earth during 2028 with JWST. This work does not test that prediction; it gives temperature and gas *conditions* a northern cloud would need. Because the 2012 gases do not reach saturation by radiation alone in this column, and the 2015-gas result is sensitive to the model's cooling deficit, observations matched to real facility limits (`step6_geometry.py`, approximate ephemeris, good to about a degree and a few days) are the next test:
+At the matched northern autumn season (*L*<sub>s</sub> = 210.6°, mid-October 2027), Saturn's orbital eccentricity provides **about 8–9% more sunlight** than in southern autumn (*L*<sub>s</sub> = 30.6°), slightly opposing early cooling. **de Batz de Trenquelléon et al. (2025)** predict the northern cloud around the end of 2027 and say it should be detectable from Earth during 2028 with JWST. This work does not test that prediction; it gives temperature and gas *conditions* a northern cloud would need. Because the 2012 gases do not reach saturation by radiation alone in this column, and the 2015-gas result is sensitive to the model's cooling deficit, observations matched to real facility limits (`step6_geometry.py`, approximate ephemeris, good to about a degree and a few days) are the next test:
 - **Geometry:** In the 2027–28 matched-season windows the sub-Earth latitude is −12° to −14° (−19° in 2028), so the north pole sits 12–19° behind the limb and a 300 km cloud over the pole projects about 140–240 km above the geometric limb. JWST can observe (solar elongation 85–135°) 16 Jul – 5 Sep 2027, 30 Nov 2027 – 17 Jan 2028, 29 Jul – 18 Sep 2028 and 12–31 Dec 2028. The 2027 windows fall in JWST Cycle 6 (proposal deadline passed, 30 Sep 2026); the 2028 windows fall in Cycle 7.
 - **JWST NIRSpec / MIRI and ground-based adaptive optics:** can test whether and when a northern polar cloud appears and, with NIRSpec, whether it shows HCN ice (de Batz et al. say it should). They cannot separate 200 from 300 km (0.1″ elements are about 620 km at 8.6 AU) and MIRI's field blends the polar cloud with the disk.
 - **ALMA (Cycle 14: proposals due 22 Apr 2027, observing from Oct 2027):** published Titan beams are 0.15–0.5″ and smooth 10–20° of latitude, so it constrains hemispheric mesospheric HCN and temperature, not the polar cap or a few-hundred-km cold core.
@@ -106,15 +121,15 @@ At the matched northern autumn season (*L*<sub>s</sub> = 210.6°, mid-October 20
 | `solar_heating.py`, `cloud_onset.py`, `check_feb2012.py`, `benzene_ice_check.py` | Spherical-geometry insolation, HCN & benzene laboratory saturation curves (**Hudson 2022, 2023**; **Yu 2023**; **Dubois 2021**), and static Feb 2012 checks. |
 | `step3_build.py`, `step3_darkness.py`, `step3_cheap.py`, `step3_ice_layer.py` | 8-gas opacity build, 90-day 8-gas darkness test, altitude/frost-point/dynamics diagnostics, and extra-absorber bounding test. |
 | `step4_run.py`, `step4_width.py`, `step4b_growth.py`, `provenance.py` | Step 4 verdict suite (`±1σ` gases, `86°S` composite, `C₄H₂`/`HC₃N` line-width check), observed 2012–2015 growth bounds, and content-hashed opacity caches. |
-| `step5_scan.py`, `step5_map.py`, `step5_stress.py`, `step6_checklist.py`, `step6_200km.py`, `step6_geometry.py` | Gas-enrichment scan (Series A, Series B, `C15` = 2015 HCN, C₂H₂, C₂H₆ only, colder-start `C15 − 30 K`), extra-cooling map, cooling stress test (×1.5–2.4), 2027 northern conditions checklist, 200 km readout, and 2027–28 viewing geometry. |
+| `step5_scan.py`, `step5_map.py`, `step5_stress.py`, `step5_time_to_ice.py`, `step6_checklist.py`, `step6_200km.py`, `step6_geometry.py` | Gas-enrichment scan (Series A, Series B, `C15` = 2015 HCN, C₂H₂, C₂H₆ only, colder-start `C15 − 30 K`), extra-cooling map, cooling stress test (×1.5–2.4), days to ice (1,500-day runs), 2027 northern conditions checklist, 200 km readout, and 2027–28 viewing geometry. |
 | `plot_style.py`, `generate_polar_figures.py`, `generate_schematic_figure.py` | Shared *PSJ / Icarus / Nature* publication style module and polar figure generators. |
 
 | Phase | Status | Summary |
 | :--- | :--- | :--- |
 | **Phase A (Steps 0–2)** | **Done** | 51 unit tests passing; polar haze tuned; 7-test convergence passed (`< 0.4 K` at 100 mbar). |
 | **Phase B (Steps 3, 1b)** | **Done** | 4 minor coolers added (`+1.4–2.6 K`); March 2015 benchmark **missed its pre-set pass mark** at 0.1 mbar (`0.57× / 0.79×`); Bézard 5 mbar cooling floor missed for linear haze. |
-| **Phase C (Steps 4, 4b, 5)** | **Done** | Verdict `INSUFFICIENT` for the February 2012 gases (robust to cooling ×2.4); `C15` (2015 HCN, C₂H₆, C₂H₂ only) still `10–20 K` too warm at day 90 but sensitive to the cooling deficit (closes only for the thickest haze at ×2 or more); C₃H₄ not yet included. |
-| **Phase D (Step 6 & Write-up)** | **In progress** | 2027 northern checklist table, 200 km readout, orbital insolation (`+8.7%`) and 2027–28 viewing geometry done; IAU GA 2027 abstract (Rome) and a C₃H₄-inclusive rerun before any preprint. |
+| **Phase C (Steps 4, 4b, 5)** | **Done** | Verdict `INSUFFICIENT` for the February 2012 gases (robust to cooling ×2.4); `C15` (2015 HCN, C₂H₆, C₂H₂ only) still `10–22 K` too warm at day 90 but sensitive to the cooling deficit (closes only for the thickest haze at ×2 or more); C₃H₄ not included (not a main factor at 300 km, see Limits). |
+| **Phase D (Step 6 & Write-up)** | **In progress** | 2027 northern checklist table, 200 km readout, orbital insolation (about 8–9%) and 2027–28 viewing geometry done; IAU GA 2027 abstract (Rome); an optional C₃H₄-inclusive rerun and colder-start runs with rebuilt opacity before any preprint. |
 
 ---
 
@@ -228,11 +243,12 @@ python -u step4_run.py base4 gas_plus gas_minus s86
 python -u step5_scan.py A3 A10 A30 A100 A300 B36 B300 C15 C15cold30
 python -u step5_map.py
 python -u step5_stress.py
+python -u step5_time_to_ice.py
 python -u step6_200km.py
 python -u step6_checklist.py             # needs the C15cold30 result above
 python -u step6_geometry.py
 
-# 4. Run the unit test suite (51 tests)
+# 4. Run the unit test suite (51 tests; the ones that need the Cassini profile files skip until `python polar_profiles.py --fetch` has run; an independent fresh-clone run reported 45 of 51 running)
 python -m unittest discover tests -v
 ```
 

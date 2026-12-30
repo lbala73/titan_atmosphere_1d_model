@@ -24,7 +24,7 @@ OUT = HERE / "notes" / "step6_200km.json"
 DAY, DT = 86400.0, 0.25
 Z_READ = 200.0
 READ = {"day 49": 49.0, "day 90": 90.0}
-CASES = ["base4", "B36", "C15"]
+CASES = ["base4", "B36", "C15", "C15_febHCN"]     # C15_febHCN: the C15 temperatures with HCN at 200 km set to the Feb 2012 value (the Mathe Ls 66 HCN profile stops at 0.17 mbar, 233 km, so C15 at 200 km holds 3.35e-6, 11x February)
 
 
 def at_z(atm, T, z_km):
@@ -40,11 +40,14 @@ def main():
     res = {}
     for case in CASES:
         t0 = time.time()
-        atm, T0, cache = s4.get(case)
+        atm, T0, cache = s4.get("C15" if case == "C15_febHCN" else case)
         cols = prov.load_or_build_columns(cache, atm, T0, [a * val.haze_absorption(atm, s, b) for s, b, a, _ in dp.CASES], f"200km {case}")
         T200, p200 = at_z(atm, T0, Z_READ)
-        q_of = lambda p: float(np.exp(np.interp(np.log(p), np.log(atm.p_mid), np.log(atm.vmr["HCN"]))))
-        sat = lambda p: max(co.saturation_temperature(p, q_of(p)), co.saturation_temperature(p, q_of(p), "yu2023"))   # warmer ice curve = smaller gap
+        hcn = s4.get("base4")[0].vmr["HCN"] if case == "C15_febHCN" else atm.vmr["HCN"]
+        q_of = lambda p: float(np.exp(np.interp(np.log(p), np.log(atm.p_mid), np.log(hcn))))
+        ice = lambda p: (co.saturation_temperature(p, q_of(p)), co.saturation_temperature(p, q_of(p), "yu2023"))
+        sat = lambda p: max(ice(p))                         # warmer ice curve = smaller gap (verdict rule)
+        sat_cold = lambda p: min(ice(p))                    # colder ice curve = larger gap
         print(f"{case}: start T(200 km) = {T200:.1f} K at {p200:.3f} mbar, HCN {q_of(p200):.1e}, ice temperature {sat(p200):.1f} K", flush=True)
         res[case] = {}
         for c, col in zip(dp.CASES[:4], cols):
@@ -54,14 +57,14 @@ def main():
                 T = Tt[int(round(day / DT))]
                 Tz, pz = at_z(atm, T, Z_READ)
                 Tf = float(np.interp(np.log(p200), np.log(atm.p_mid), T))
-                res[case][dp.label(c)][rd] = dict(T=Tz, p=pz, gap_geometric=Tz - sat(pz), gap_fixed=Tf - sat(p200))
+                res[case][dp.label(c)][rd] = dict(T=Tz, p=pz, gap_geometric=Tz - sat(pz), gap_geometric_large=Tz - sat_cold(pz), gap_fixed=Tf - sat(p200), gap_fixed_large=Tf - sat_cold(p200))
                 print(f"  {dp.label(c):34s}{rd:>8s}  T {Tz:6.1f} K  p {pz:.3f}  gap (geometric) {Tz - sat(pz):6.1f}  gap (fixed p) {Tf - sat(p200):6.1f}", flush=True)
         print(f"  ({(time.time() - t0) / 60:.1f} min)", flush=True)
     OUT.write_text(json.dumps(res, indent=1))
-    print("\nrange over the four hazes (K too warm), geometric 200 km: day 49 / day 90")
+    print("\nrange over the four hazes and both ice curves (K too warm), geometric 200 km: day 49 / day 90")
     for case, d in res.items():
-        r = lambda rd: (min(v[rd]["gap_geometric"] for v in d.values()), max(v[rd]["gap_geometric"] for v in d.values()))
-        print(f"  {case:6s} {r('day 49')[0]:5.1f} to {r('day 49')[1]:5.1f}   /   {r('day 90')[0]:5.1f} to {r('day 90')[1]:5.1f}")
+        r = lambda rd: (min(v[rd]["gap_geometric"] for v in d.values()), max(v[rd]["gap_geometric_large"] for v in d.values()))
+        print(f"  {case:11s} {r('day 49')[0]:5.1f} to {r('day 49')[1]:5.1f}   /   {r('day 90')[0]:5.1f} to {r('day 90')[1]:5.1f}   (smallest gap to largest gap over both ice curves)")
 
 
 if __name__ == "__main__":
